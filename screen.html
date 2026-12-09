@@ -21,7 +21,7 @@ html,body{height:100%;overflow:hidden;font-size:1.55vw}
 .top .tod{font-family:var(--display);font-weight:800;font-size:2.6vw;font-variant-numeric:tabular-nums;background:#fff;border:.15vw solid var(--line);border-radius:99vw;padding:.3vw 1.6vw}
 .mid{min-height:0;display:grid;grid-template-columns:1.15fr 1fr;gap:2.4vw;align-items:center;padding:0 2vw 0 8vw}
 .mid.one{grid-template-columns:1fr;justify-items:center;text-align:center}
-.panel{background:rgba(255,255,255,.9);border:.15vw solid var(--line);border-radius:2vw;padding:1.8vw 2vw;display:flex;flex-direction:column;gap:1vw;box-shadow:0 .5vw 0 -.15vw var(--blush)}
+.panel{background:rgba(255,255,255,.9);border:.15vw solid var(--line);border-radius:2vw;padding:1.3vw 1.7vw;display:flex;flex-direction:column;gap:.7vw;box-shadow:0 .5vw 0 -.15vw var(--blush)}
 .kicker{font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--rasp-deep);font-size:1.25vw;display:flex;align-items:center;gap:.6vw}
 .mid.one .kicker{justify-content:center}
 .huge{font-family:var(--display);font-weight:800;font-variant-numeric:tabular-nums;font-size:17vw;line-height:.9;letter-spacing:-.02em}
@@ -35,8 +35,11 @@ html,body{height:100%;overflow:hidden;font-size:1.55vw}
 .where .nm{font-weight:800;font-size:1.7vw;line-height:1.15;overflow-wrap:anywhere}
 .where .nm small{display:block;font-size:1.15vw;opacity:.85}
 .where .pt{font-family:var(--display);font-weight:800;font-size:2.4vw;font-variant-numeric:tabular-nums}
-ul.sched li{grid-template-columns:6vw 2.4vw 1fr;font-size:1.35vw;padding:.45vw .8vw}
-ul.sched small{font-size:1.05vw}
+ul.sched{gap:.15vw}
+ul.sched li{grid-template-columns:5.6vw 2vw 1fr;font-size:1.2vw;padding:.22vw .7vw;line-height:1.25;border-radius:1vw}
+ul.sched small{font-size:.95vw}
+.mid{overflow:hidden}
+.petals i{width:1.2vw;height:1.6vw}
 .bottom{display:flex;justify-content:space-between;align-items:end;gap:2vw;min-height:5.6vw}
 .np{display:flex;align-items:center;gap:1vw;background:var(--ink);color:#fff;border-radius:99vw;padding:.5vw 2vw .5vw .5vw;max-width:46vw}
 .np img{width:4.6vw;height:4.6vw;border-radius:50%;object-fit:cover;animation:spin 14s linear infinite}
@@ -44,7 +47,7 @@ ul.sched small{font-size:1.05vw}
 .np span{display:block;font-size:1.1vw;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36vw}
 @keyframes spin{to{transform:rotate(360deg)}}
 .join{display:flex;align-items:center;gap:1vw;background:#fff;border:.15vw solid var(--line);border-radius:1.6vw;padding:.7vw 1.2vw .7vw .7vw}
-.join .qr{width:7.5vw}.join .qr svg{display:block;width:100%;height:auto}
+.join .qr{width:6vw}.join .qr svg{display:block;width:100%;height:auto}
 .join b{font-size:1.5vw;display:block}.join span{font-size:1.1vw;color:var(--soft)}
 .tools{position:fixed;right:1vw;top:1vw;z-index:9;display:flex;gap:.5vw;opacity:0;transition:opacity .2s}
 body:hover .tools{opacity:1}
@@ -126,11 +129,16 @@ function pick() {
   return ["final", vFinal];
 }
 var lastPhase = "";
+function petals() {
+  var box = document.createElement("div"); box.className = "petals"; var cols = ["#ffc2d1", "#ffd3b4", "#fff1a8", "#bdeed3", "#bcd0ff", "#dfcbff", "#d2366b"];
+  for (var i = 0; i < 90; i++) { var p = document.createElement("i"); p.style.left = Math.random() * 100 + "vw"; p.style.background = cols[i % cols.length]; p.style.animationDuration = (3 + Math.random() * 4) + "s"; p.style.animationDelay = Math.random() * 3 + "s"; box.appendChild(p); }
+  document.body.appendChild(box); setTimeout(function () { box.remove(); }, 11000);
+}
 function render() {
   var d = new Date(); document.getElementById("tod").textContent = ((d.getHours() + 11) % 12 + 1) + ":" + ("0" + d.getMinutes()).slice(-2) + (d.getHours() < 12 ? " am" : " pm");
   if (!S) return;
   var g = S.game, ph = H.phase(g), p = pick();
-  if (p[0] !== lastKey) { lastKey = p[0]; var v = p[1](); mid.className = v.cls; mid.innerHTML = v.html; if (/^(round|break|final|done)/.test(p[0])) chime(p[0]); }
+  if (p[0] !== lastKey) { lastKey = p[0]; var v = p[1](); mid.className = v.cls; mid.innerHTML = v.html; if (/^(round|break|final|done)/.test(p[0])) chime(p[0]); if (p[0] === "done") petals(); }
   var tm = mid.querySelector("[data-timer]"); if (tm) { tm.textContent = H.fmt(ph.left); tm.classList.toggle("low", ph.kind === "round" && ph.left < 60000); }
   var rows = mid.querySelector('[data-live="rows"]'); if (rows) { var h = whereRows(ph, g.status === "done" ? "done" : ph.kind); if (rows.__h !== h) { rows.innerHTML = h; rows.__h = h; } }
   document.getElementById("join").style.visibility = ph.kind === "lobby" || g.status === "done" ? "visible" : "hidden";
