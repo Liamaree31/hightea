@@ -21,15 +21,15 @@ em{color:var(--rasp)}
 .poster{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:8mm;padding:20mm 18mm 0;background:#fff url(assets/hero.jpg) center bottom/118% auto no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .poster .qr{background:#fff}
 .hand{font-family:"Caveat",cursive;font-size:11mm;color:#a81f52;line-height:1}
-.poster h1{font-size:25mm}
-.poster .qr{width:120mm;padding:6mm;border:1.2mm solid var(--line);border-radius:8mm}
+.poster h1{font-size:19mm;white-space:nowrap}
+.poster .qrbox{width:112mm;padding:6mm 6mm 4mm;border:1.2mm solid var(--line);border-radius:8mm;background:#fff;display:flex;flex-direction:column;gap:3mm}
 .poster p{margin:0;font-size:7.5mm;max-width:150mm}
 .poster .small{font-size:5mm;color:var(--soft)}
 /* Table cards, four to a page */
 .cards{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
 .cardq{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:3.5mm;padding:9mm 9mm 0;border:.3mm dashed #c9c9c9;background:#fff url(assets/hero.jpg) center bottom/135% auto no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .cardq .qr{background:#fff}
-.cardq h2{font-size:10.5mm}
+.cardq h2{font-size:9mm;white-space:nowrap}
 .cardq .qr{width:62mm;padding:3mm;border:.8mm solid var(--line);border-radius:5mm}
 .cardq p{margin:0;font-size:4.6mm}
 .cardq .small{font-size:3.4mm;color:var(--soft)}
@@ -45,15 +45,14 @@ em{color:var(--rasp)}
   <span class="hand">end of harvest</span>
   <h1>Hillwood <em>High Tea</em></h1>
   <p>Point your phone camera here to follow the day and join the Hunt.</p>
-  <div class="qr"></div>
-  <p class="small">No camera? Type this in: <b>liamaree31.github.io/hightea</b></p>
+  <div class="qrbox"><div class="qr"></div><p class="small">No camera? Type in <b>liamaree31.github.io/hightea</b></p></div>
 </section>
 
 <section class="sheet cards">
-  <div class="cardq"><h2>Hillwood <em>High Tea</em></h2><div class="qr"></div><p>Scan to follow the day and join the hunt.</p><p class="small">liamaree31.github.io/hightea</p></div>
-  <div class="cardq"><h2>Hillwood <em>High Tea</em></h2><div class="qr"></div><p>Scan to follow the day and join the hunt.</p><p class="small">liamaree31.github.io/hightea</p></div>
-  <div class="cardq"><h2>Hillwood <em>High Tea</em></h2><div class="qr"></div><p>Scan to follow the day and join the hunt.</p><p class="small">liamaree31.github.io/hightea</p></div>
-  <div class="cardq"><h2>Hillwood <em>High Tea</em></h2><div class="qr"></div><p>Scan to follow the day and join the hunt.</p><p class="small">liamaree31.github.io/hightea</p></div>
+  <div class="cardq"><h2>Hillwood <em>High Tea</em></h2><p>Scan to follow the day and join the Hunt.</p><div class="qr"></div><p class="small">liamaree31.github.io/hightea</p></div>
+  <div class="cardq"><h2>Hillwood <em>High Tea</em></h2><p>Scan to follow the day and join the Hunt.</p><div class="qr"></div><p class="small">liamaree31.github.io/hightea</p></div>
+  <div class="cardq"><h2>Hillwood <em>High Tea</em></h2><p>Scan to follow the day and join the Hunt.</p><div class="qr"></div><p class="small">liamaree31.github.io/hightea</p></div>
+  <div class="cardq"><h2>Hillwood <em>High Tea</em></h2><p>Scan to follow the day and join the Hunt.</p><div class="qr"></div><p class="small">liamaree31.github.io/hightea</p></div>
 </section>
 
 <script>
