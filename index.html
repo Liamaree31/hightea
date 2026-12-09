@@ -1,5 +1,269 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff8f1">
 <title>Hillwood High Tea</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fdf1f5;color:#3d1a4f;font-family:Georgia,serif;text-align:center;padding:24px}h1{font-size:2rem;margin:0 0 8px}p{margin:0;color:#7a5c86}</style>
-</head><body><div><h1>Hillwood High Tea</h1><p>The kettle is on. Check back soon.</p></div></body></html>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,600..800,100,1;1,9..144,600..800,100,1&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=3">
+</head>
+<body>
+<main class="wrap" id="app">
+  <header class="hero"><span class="hand">end of harvest</span><h1>Hillwood <em>High Tea</em></h1></header>
+  <div class="card"><p class="soft">Putting the kettle on…</p></div>
+</main>
+<script src="icons.js?v=3"></script>
+<script src="core.js?v=3"></script>
+<script>
+(function () {
+"use strict";
+var H = window.HUNT, esc = H.esc, icon = H.icon, app = document.getElementById("app");
+var LS = "hillwood-tea-v2", MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+var store = (function () { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } })();
+function keep() { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) {} }
+var S = null, lastKey = "", offline = false, briefIdx = 0, joinDraft = { slot: null, colour: null, name: "", confirm: false }, view = store.token ? "team" : (store.mode || "landing"), busy = false, clueOpen = false, toastT = null;
+
+function toast(t) { var old = document.querySelector(".toast"); if (old) old.remove(); var n = document.createElement("div"); n.className = "toast pop"; n.setAttribute("role", "status"); n.textContent = t; document.body.appendChild(n); clearTimeout(toastT); toastT = setTimeout(function () { n.remove(); }, 4200); }
+function petals() {
+  var box = document.createElement("div"); box.className = "petals"; var cols = ["#ffc2d1", "#ffd3b4", "#fff1a8", "#bdeed3", "#bcd0ff", "#dfcbff", "#d2366b"];
+  for (var i = 0; i < 36; i++) { var p = document.createElement("i"); p.style.left = Math.random() * 100 + "vw"; p.style.background = cols[i % cols.length]; p.style.animationDuration = (2.2 + Math.random() * 2.4) + "s"; p.style.animationDelay = Math.random() * .8 + "s"; box.appendChild(p); }
+  document.body.appendChild(box); setTimeout(function () { box.remove(); }, 5600);
+}
+function hero(small) {
+  return '<header class="hero"' + (small ? ' style="padding:18px 20px 96px;background-size:150% auto"' : "") + '><span class="hand">end of harvest</span><h1' + (small ? ' style="font-size:2rem"' : "") + '>Hillwood <em>High Tea</em></h1></header>';
+}
+function testBanner() { return S && S.game.rehearsal ? '<div class="banner test">' + icon("magic-stick-3") + "Rehearsal mode. Nothing here counts.</div>" : ""; }
+function netBanner() { return '<div class="banner note" data-net ' + (offline ? "" : "hidden") + ">" + icon("danger-triangle") + "No signal right now. The clock is still running. Trying again…</div>"; }
+
+/* ---------- views ---------- */
+function vLanding() {
+  var started = S.game.status !== "lobby", full = S.teams.length >= 4;
+  return hero() + '<div class="gingham"></div>' + testBanner() +
+    '<div class="card"><h2>Welcome in</h2><p>This page is your guide to the day and your ticket into the Hunt. Which are you?</p>' +
+    (started ? '<div class="banner note">' + icon("flag-checkered") + "The Hunt has already started, so teams are locked.</div>"
+      : full ? '<div class="banner note">' + icon("users-group-rounded") + "All four teams are locked in.</div>"
+      : '<button data-act="join">' + icon("users-group-rounded") + "I'm holding my team's phone</button>") +
+    '<button class="' + (started || full ? "" : "ghost") + '" data-act="watch">' + icon("eye") + "I'm just here for the scones</button>" +
+    '<p class="soft">One phone per team plays. Everyone else can follow along.</p></div>' +
+    '<button class="quiet" data-act="code">Swapping phones? Enter a rejoin code</button>';
+}
+function vJoin() {
+  var d = joinDraft;
+  if (d.confirm) {
+    var c = H.COLOURS[d.colour];
+    return hero(true) + '<div class="card pop"><p class="eyebrow">' + icon("lock-keyhole") + 'Last look</p><h2>Lock this in?</h2>' +
+      "<p>" + H.chip({ slot: d.slot, name: d.name, colour: d.colour }) + "</p>" +
+      "<p>Team " + d.slot + ", in " + esc(c.label.toLowerCase()) + ". Once it is locked you cannot change it, and this phone becomes your team's phone for the whole Hunt.</p>" +
+      '<p class="msg bad" data-joinmsg role="status"></p>' +
+      '<button data-act="lock">' + icon("lock-keyhole") + 'Lock it in</button><button class="ghost" data-act="unconfirm">Go back</button></div>';
+  }
+  return hero(true) + '<div class="card"><p class="eyebrow">' + icon("users-group-rounded") + 'Your team</p><h2>Agree on these together</h2>' +
+    '<label>Which team number did the hat give you?<div class="picks" data-slots>' + [1, 2, 3, 4].map(function (n) { return '<button type="button" data-slot="' + n + '" aria-pressed="' + (d.slot === n) + '">' + n + "</button>"; }).join("") + "</div></label>" +
+    '<label for="tname">Team name<input id="tname" maxlength="24" autocomplete="off" placeholder="Something you can shout" value="' + esc(d.name) + '"></label>' +
+    '<label>Team colour<div class="swatches" data-cols>' + Object.keys(H.COLOURS).map(function (k) { var c = H.COLOURS[k]; return '<button type="button" data-colour="' + k + '" style="--c:' + c.bg + ";--d:" + c.deep + '" aria-pressed="' + (d.colour === k) + '">' + c.label + "</button>"; }).join("") + "</div></label>" +
+    '<p class="msg bad" data-joinmsg role="status"></p>' +
+    '<button data-act="confirm">Next</button><button class="quiet" data-act="home">Back</button></div>';
+}
+function vCode() {
+  return hero(true) + '<div class="card"><p class="eyebrow">' + icon("round-transfer-horizontal") + 'Swap phones</p><h2>Rejoin code</h2><p>Ask Lia for your team\'s four digit code. It moves your team, letters and points onto this phone.</p>' +
+    '<form data-form="code" class="stack"><label for="rcode">Code<input id="rcode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000"></label><p class="msg bad" data-codemsg role="status"></p><button type="submit">Move our team here</button></form>' +
+    '<button class="quiet" data-act="home">Back</button></div>';
+}
+function briefCard() {
+  var b = H.BRIEF[briefIdx], last = briefIdx === H.BRIEF.length - 1;
+  return '<div class="card tint-lilac"><p class="eyebrow">' + icon("question-circle") + "How it works · " + (briefIdx + 1) + " of " + H.BRIEF.length + '</p><div class="bigico">' + icon(b.icon) + "</div><h2>" + esc(b.title) + "</h2><p>" + esc(b.body) + "</p>" +
+    '<div class="steps">' + H.BRIEF.map(function (_, i) { return '<i class="' + (i === briefIdx ? "on" : "") + '"></i>'; }).join("") + "</div>" +
+    '<div class="row"><button class="ghost" data-act="bprev"' + (briefIdx === 0 ? " disabled" : "") + ">Back</button><button data-act=\"bnext\"" + (last ? " disabled" : "") + ">" + (last ? "That's it" : "Next") + "</button></div></div>";
+}
+function statusBar(me, ph, label) {
+  return '<div class="status"><div style="min-width:0">' + H.chip(me) + '<p class="soft" style="margin-top:4px">' + esc(label) + ' · <b data-pts>' + me.points + '</b> pts</p></div><div class="timer" data-timer aria-live="off">' + H.fmt(ph.left) + "</div></div>";
+}
+function tray(me) {
+  var got = Object.keys(me.letters).sort().map(function (k) { return me.letters[k].letter; }), out = "";
+  for (var i = 0; i < H.ROUNDS; i++) out += '<div class="tile' + (got[i] ? " got" : "") + '">' + esc(got[i] || "") + "</div>";
+  return '<div class="tray" aria-label="Letters collected">' + out + "</div>";
+}
+function pauseBanner() { return S.game.status === "paused" ? '<div class="banner pause pop">' + icon("pause") + "Lia has paused the clock. Hold tight.</div>" : ""; }
+function handBtn(me) { return '<button class="ghost" data-act="hand" data-hand>' + icon("user-hand-up") + (me.hand_at ? "Hand is up. Lia has been pinged. Tap to lower." : "We need a minute") + "</button>"; }
+function answerForm(st) {
+  var inner;
+  if (st.kind === "text") inner = '<label for="ans">' + esc(st.ask) + '<input id="ans" data-f autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type it here"></label>';
+  else if (st.kind === "count") inner = '<div class="row">' + ["Circles", "Squares", "Triangles"].map(function (n, i) { return '<label for="c' + i + '">' + n + '<input id="c' + i + '" data-f type="number" inputmode="numeric" min="0" max="36"></label>'; }).join("") + "</div>";
+  else inner = '<div class="row">' + ["First", "Second", "Third"].map(function (n, i) { return '<label for="m' + i + '">' + n + '<select id="m' + i + '" data-f><option value="">Month</option>' + MONTHS.map(function (m, j) { return '<option value="' + (j + 1) + '">' + m + "</option>"; }).join("") + "</select></label>"; }).join("") + "</div>";
+  return '<form data-form="answer" class="stack">' + inner + '<p class="msg" data-ansmsg role="status"></p><button type="submit" data-submit>Check answer</button></form>';
+}
+function vTeam() {
+  var me = S.me, g = S.game, ph = H.phase(g), out = netBanner() + testBanner();
+  if (ph.kind === "lobby") {
+    return hero(true) + out + '<div class="card tint-mint pop"><p class="eyebrow">' + icon("check-circle") + "Locked in</p><h2>You're Team " + me.slot + "</h2><p>" + H.chip(me) + "</p><p>Keep this page open. When Lia starts the clock, this phone tells you where to go.</p></div>" +
+      briefCard() + '<div class="card"><p class="eyebrow">' + icon("users-group-rounded") + 'Teams so far</p><div data-live="teams"></div></div>';
+  }
+  if (ph.kind === "round") {
+    var st = H.stationFor(me.slot, ph.r), solved = me.letters[st.id];
+    out = statusBar(me, ph, "Round " + (ph.r + 1) + " of " + H.ROUNDS) + out + pauseBanner() + tray(me);
+    if (solved) out += '<div class="card tint-mint pop"><p class="eyebrow">' + icon("check-circle") + "Station " + st.id + ' cracked</p><h2>' + esc(st.name) + "</h2><p>You earned the letter <b>" + esc(solved.letter) + "</b> and <b>" + solved.points + " points</b>.</p><p>Use the spare time to put everything back, then wait for the bell.</p>" + ticks(st.reset) + "</div>";
+    else out += '<div class="card"><div class="stn"><div class="num">' + st.id + '</div><div><p class="eyebrow">' + icon(st.icon) + "Go to station " + st.id + "</p><h2>" + esc(st.name) + '</h2></div></div><ul class="rules">' + st.rules.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>" +
+      '<div class="banner note">' + icon("leaf") + esc(H.PUTBACK) + "</div>" + answerForm(st) + "</div>";
+    return out + handBtn(me) + boardCard(me);
+  }
+  if (ph.kind === "break") {
+    var was = H.stationFor(me.slot, ph.r), nxt = H.stationFor(me.slot, ph.r + 1);
+    return statusBar(me, ph, "Tea break") + out + pauseBanner() + tray(me) +
+      '<div class="card tint-lemon pop"><p class="eyebrow">' + icon("bell-bing") + "That's the bell</p><h2>Put " + esc(was.name) + " back</h2>" + (me.letters[was.id] ? "" : '<p>Time ran out on that one, so no letter. Shake it off.</p>') + ticks(was.reset) + '<p class="soft">' + esc(H.PUTBACK) + "</p></div>" +
+      '<div class="card"><div class="stn"><div class="num">' + nxt.id + '</div><div><p class="eyebrow">' + icon("walking") + "Next up</p><h2>" + esc(nxt.name) + "</h2></div></div><p>Top up your drink and walk to station " + nxt.id + ". The rules appear when the clock hits zero.</p></div>" + handBtn(me) + boardCard(me);
+  }
+  if (ph.kind === "final") {
+    var n = Object.keys(me.letters).length;
+    if (me.final_at) {
+      var place = S.teams.filter(function (t) { return t.final_at && t.final_at <= me.final_at; }).length;
+      return hero(true) + out + '<div class="card dark pop" style="text-align:center"><div class="bigico" style="color:#ffb3cd">' + icon("crown") + "</div><h1><em>Locked in!</em></h1><h2>" + esc(me.name) + " cracked it " + H.ordinal(place) + '</h2><p>That is <b>' + me.final_points + " bonus points</b>. Run to Lia and wave this at her.</p></div>" + boardCard(me);
+    }
+    return '<div class="status"><div>' + H.chip(me) + '<p class="soft" style="margin-top:4px">Final round · <b data-pts>' + me.points + "</b> pts</p></div>" + icon("flag-checkered", "bigico") + "</div>" + out + pauseBanner() +
+      '<div class="card pop"><p class="eyebrow">' + icon("crown") + "The final word</p><h2>" + (n === H.ROUNDS ? "You have all six letters. Unscramble them." : "You have " + n + " of 6 letters. Can you still get it?") + "</h2>" + tray(me) +
+      '<p>First team to lock it in takes the biggest bonus.</p><form data-form="final" class="stack"><label for="fin">The final word<input id="fin" data-f autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Six letters"></label><p class="msg" data-ansmsg role="status"></p><button type="submit" data-submit>' + icon("lock-keyhole") + "Lock it in</button></form></div>" +
+      (n === H.ROUNDS ? "" : '<div class="card tint-lilac"><p>Missing letters? There is another way in.</p>' + (clueOpen ? '<p class="hand">One thing grown at Hillwood Berries Queensland has not appeared in today\'s spread at all. What colour is it?</p>' : '<button class="ghost" data-act="clue">Too hard? Show the clue</button>') + "</div>") + boardCard(me);
+  }
+  return vDone(me);
+}
+function ticks(list) { return '<ul class="ticks">' + list.map(function (t) { return "<li>" + icon("check-circle") + "<span>" + esc(t) + "</span></li>"; }).join("") + "</ul>"; }
+function boardCard() { return '<div class="card"><p class="eyebrow">' + icon("ranking") + 'Leaderboard</p><div data-live="board"></div></div>'; }
+function vDone() {
+  var top = H.ranked(S.teams)[0];
+  return hero(true) + '<div class="card dark pop" style="text-align:center"><div class="bigico" style="color:#ffb3cd">' + icon("cup-first") + '</div><p class="eyebrow" style="justify-content:center;color:#ffb3cd">The Hunt is over</p>' + (top ? "<h1><em>" + esc(top.name) + "</em></h1><h2>take the cake with " + top.points + " points</h2>" : "<h2>No teams played</h2>") + "</div>" +
+    '<div class="card"><p class="eyebrow">' + icon("ranking") + 'Final scores</p><div data-live="board"></div></div>' + schedCard();
+}
+function schedCard() { return '<div class="card"><p class="eyebrow">' + icon("clock-circle") + 'The day</p><div data-live="sched"></div></div>'; }
+function vWatch() {
+  var g = S.game, ph = H.phase(g), mid = "";
+  if (ph.kind === "lobby") mid = '<div class="card tint-blush"><p class="eyebrow">' + icon("sun-2") + 'Right now</p><div data-live="nownext"></div></div>' + (S.teams.length ? '<div class="card"><p class="eyebrow">' + icon("users-group-rounded") + 'Hunt teams so far</p><div data-live="teams"></div></div>' : "");
+  else if (ph.kind === "done") return vDone() + '<button class="quiet" data-act="home">Back to the start</button>';
+  else mid = '<div class="card tint-blush"><p class="eyebrow">' + icon("flag-checkered") + 'The Hunt is on</p><div style="display:flex;justify-content:space-between;align-items:end;gap:12px"><h2 data-live="phase"></h2><div class="timer" data-timer></div></div>' + pauseBanner() + '<div data-live="where"></div></div>' +
+    '<div class="card"><p class="eyebrow">' + icon("ranking") + 'Leaderboard</p><div data-live="board"></div></div>';
+  return hero(true) + netBanner() + testBanner() + mid + schedCard() + '<button class="quiet" data-act="home">Back to the start</button>';
+}
+
+/* ---------- live bits that update without redrawing the form ---------- */
+function setLive(name, html) { var n = app.querySelector('[data-live="' + name + '"]'); if (n && n.__h !== html) { n.innerHTML = html; n.__h = html; } }
+function live() {
+  if (!S) return;
+  var g = S.game, ph = H.phase(g), me = S.me;
+  var net = app.querySelector("[data-net]"); if (net) net.hidden = !offline;
+  var tm = app.querySelector("[data-timer]"); if (tm) { tm.textContent = ph.kind === "final" || ph.kind === "lobby" ? "" : H.fmt(ph.left); tm.className = "timer" + (ph.left < 60000 && ph.kind === "round" ? " low" : ""); }
+  var pts = app.querySelector("[data-pts]"); if (pts && me) pts.textContent = me.points;
+  setLive("board", H.leaderboard(S.teams, { me: me && me.slot }));
+  setLive("teams", S.teams.length ? '<div class="stack">' + S.teams.map(function (t) { return "<div>" + H.chip(t) + "</div>"; }).join("") + "</div>" : '<p class="soft">Nobody yet. Be first.</p>');
+  var nn = H.nowNext();
+  setLive("nownext", (nn.now ? "<h2>" + esc(nn.now.title) + '</h2><p>' + esc(nn.now.sub) + "</p>" : "<h2>Doors open at midday</h2><p>Punch, tea bar and nibbles to start.</p>") + (nn.next ? '<p class="soft" style="margin-top:8px">Next: <b>' + esc(nn.next.title) + "</b> at " + H.clock12(nn.next.t) + "</p>" : ""));
+  setLive("sched", '<ul class="sched">' + H.SCHEDULE.map(function (s, i) { return '<li class="' + (i < nn.cur ? "past" : i === nn.cur ? "now" : "") + '"><time>' + H.clock12(s.t) + "</time>" + icon(s.icon) + "<span><b>" + esc(s.title) + "</b><small>" + esc(s.sub) + "</small></span></li>"; }).join("") + "</ul>");
+  setLive("phase", ph.kind === "round" ? "Round " + (ph.r + 1) + " of " + H.ROUNDS : ph.kind === "break" ? "Tea break" : ph.kind === "final" ? "The final word" : "");
+  if (ph.kind === "round" || ph.kind === "break") setLive("where", '<div class="stack" style="margin-top:10px">' + S.teams.map(function (t) { var st = H.stationFor(t.slot, ph.kind === "round" ? ph.r : ph.r + 1); return '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">' + H.chip(t) + '<b style="text-align:right">' + (ph.kind === "break" ? "heading to " : "") + st.id + " · " + esc(st.name) + "</b></div>"; }).join("") + "</div>");
+  else setLive("where", '<p style="margin-top:8px">All teams are unscrambling their final word.</p>');
+  var hb = app.querySelector("[data-hand]"); if (hb && me) { var hl = icon("user-hand-up") + (me.hand_at ? "Hand is up. Lia has been pinged. Tap to lower." : "We need a minute"); if (hb.__h !== hl) { hb.innerHTML = hl; hb.__h = hl; } }
+  // answer lock countdown
+  var sub = app.querySelector("[data-submit]");
+  if (sub && me) { var left = (me.lock_until || 0) - H.now(), paused = g.status !== "running"; sub.disabled = busy || left > 0 || paused; if (left > 0) { sub.__lbl = sub.__lbl || sub.innerHTML; sub.textContent = "Locked for " + Math.ceil(left / 1000) + "s"; } else if (sub.__lbl) { sub.innerHTML = sub.__lbl; sub.__lbl = null; } }
+  if (view === "join" && !joinDraft.confirm) {
+    Array.prototype.forEach.call(app.querySelectorAll("[data-slot]"), function (b) { b.disabled = S.teams.some(function (t) { return t.slot === +b.dataset.slot; }); });
+    Array.prototype.forEach.call(app.querySelectorAll("[data-colour]"), function (b) { b.disabled = S.teams.some(function (t) { return t.colour === b.dataset.colour; }); });
+  }
+}
+function key() {
+  if (!S) return "load";
+  var g = S.game, ph = H.phase(g), me = S.me;
+  if (view === "team" && me) { var st = ph.kind === "round" ? H.stationFor(me.slot, ph.r) : null; return ["team", g.status, ph.kind, ph.r, st && me.letters[st.id] ? 1 : 0, me.final_at ? 1 : 0, Object.keys(me.letters).length, briefIdx, clueOpen, g.rehearsal].join("|"); }
+  if (view === "watch") return ["watch", g.status, ph.kind === "lobby" || ph.kind === "done" ? ph.kind : "on", S.teams.length > 0, g.rehearsal].join("|");
+  if (view === "join") return ["join", joinDraft.confirm, g.status].join("|");
+  if (view === "landing") return ["landing", g.status, S.teams.length >= 4, g.rehearsal].join("|");
+  return view;
+}
+function render(force) {
+  if (!S) return;
+  if (view === "team" && !S.me) view = "landing";
+  if (view === "join" && S.game.status !== "lobby") view = "landing";
+  var k = key(); if (!force && k === lastKey) { live(); return; }
+  lastKey = k;
+  app.innerHTML = view === "team" ? vTeam() : view === "watch" ? vWatch() : view === "join" ? vJoin() : view === "code" ? vCode() : vLanding();
+  live();
+}
+
+/* ---------- talking to the server ---------- */
+function poll() {
+  return H.rpc("hunt_state", { p_token: store.token || null }).then(function (j) {
+    offline = false;
+    if (store.token && (j.gone || (store.epoch && j.game.epoch !== store.epoch))) { delete store.token; delete store.epoch; store.mode = null; keep(); view = "landing"; toast("The game was reset. Lock your team in again."); j.me = null; }
+    S = j; if (!S.me) S.me = null; render();
+  }).catch(function () { offline = true; live(); });
+}
+function loop() { poll().then(function () { setTimeout(loop, document.hidden ? 8000 : (view === "team" ? 2500 : 4000)); }); }
+document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
+setInterval(function () { render(); }, 500);
+
+function go(v) { view = v; if (v === "watch" || v === "landing") { store.mode = v === "watch" ? "watch" : null; keep(); } window.scrollTo(0, 0); render(true); }
+app.addEventListener("click", function (ev) {
+  var b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.slot) { joinDraft.slot = +b.dataset.slot; Array.prototype.forEach.call(app.querySelectorAll("[data-slot]"), function (x) { x.setAttribute("aria-pressed", x === b); }); return; }
+  if (b.dataset.colour) { joinDraft.colour = b.dataset.colour; Array.prototype.forEach.call(app.querySelectorAll("[data-colour]"), function (x) { x.setAttribute("aria-pressed", x === b); }); return; }
+  var a = b.dataset.act; if (!a) return;
+  if (a === "join") go("join");
+  else if (a === "watch") go("watch");
+  else if (a === "home") { joinDraft.confirm = false; go("landing"); }
+  else if (a === "code") go("code");
+  else if (a === "bnext") { briefIdx = Math.min(H.BRIEF.length - 1, briefIdx + 1); render(); }
+  else if (a === "bprev") { briefIdx = Math.max(0, briefIdx - 1); render(); }
+  else if (a === "clue") { clueOpen = true; render(); }
+  else if (a === "confirm") {
+    var nm = (document.getElementById("tname").value || "").replace(/\s+/g, " ").trim(), msg = app.querySelector("[data-joinmsg]");
+    joinDraft.name = nm;
+    if (!joinDraft.slot) { msg.textContent = "Pick your team number."; return; }
+    if (!nm) { msg.textContent = "Your team needs a name."; return; }
+    if (!joinDraft.colour) { msg.textContent = "Pick a colour."; return; }
+    joinDraft.confirm = true; render();
+  }
+  else if (a === "unconfirm") { joinDraft.confirm = false; render(); }
+  else if (a === "lock") {
+    b.disabled = true;
+    H.rpc("hunt_join", { p_slot: joinDraft.slot, p_name: joinDraft.name, p_colour: joinDraft.colour }).then(function (j) {
+      if (j.ok) { store.token = j.token; store.epoch = S.game.epoch; store.mode = null; keep(); view = "team"; petals(); return poll(); }
+      var why = { slot_taken: "Another phone just took that team number.", colour_taken: "Another team just took that colour.", taken: "Another phone got in first. Pick again.", started: "The Hunt has already started.", name: "That name is too long or empty." }[j.error] || "That did not work. Try again.";
+      joinDraft.confirm = false; if (j.error === "slot_taken" || j.error === "taken") joinDraft.slot = null; if (j.error === "colour_taken") joinDraft.colour = null;
+      poll().then(function () { render(true); var m = app.querySelector("[data-joinmsg]"); if (m) m.textContent = why; });
+    }).catch(function () { b.disabled = false; var m = app.querySelector("[data-joinmsg]"); if (m) m.textContent = "No signal. Try again."; });
+  }
+  else if (a === "hand") { b.disabled = true; H.rpc("hunt_hand", { p_token: store.token }).then(function (j) { if (j.ok) toast(j.up ? "Hand up. Lia can see it." : "Hand lowered."); return poll(); }).catch(function () { toast("No signal. Try again."); }).then(function () { b.disabled = false; }); }
+});
+app.addEventListener("input", function (ev) { if (ev.target.id === "tname") joinDraft.name = ev.target.value; });
+app.addEventListener("submit", function (ev) {
+  ev.preventDefault(); var f = ev.target, kind = f.dataset.form;
+  if (kind === "code") {
+    var m = app.querySelector("[data-codemsg]");
+    H.rpc("hunt_claim", { p_code: document.getElementById("rcode").value }).then(function (j) {
+      if (!j.ok) { m.textContent = "That code is wrong or has expired. Ask Lia for a fresh one."; return; }
+      store.token = j.token; store.epoch = S.game.epoch; keep(); view = "team"; toast("Your team is on this phone now."); return poll();
+    }).catch(function () { m.textContent = "No signal. Try again."; });
+    return;
+  }
+  var msg = f.querySelector("[data-ansmsg]"), vals = Array.prototype.map.call(f.querySelectorAll("[data-f]"), function (x) { return String(x.value).trim(); });
+  if (vals.some(function (v) { return v === ""; })) { msg.className = "msg bad"; msg.textContent = "Fill in every box first."; return; }
+  var ans = vals.length === 1 ? vals[0] : vals.map(function (v) { return String(parseInt(v, 10)); }).join("-");
+  busy = true; live();
+  H.rpc(kind === "final" ? "hunt_final" : "hunt_answer", kind === "final" ? { p_token: store.token, p_word: ans } : { p_token: store.token, p_answer: ans }).then(function (j) {
+    busy = false;
+    if (j.ok) { petals(); toast(kind === "final" ? "That's the word!" : "Correct! Letter " + j.letter + " and " + j.points + " points."); return poll(); }
+    msg.className = "msg bad";
+    if (j.error === "wrong") { msg.textContent = "Not right. That cost 5 points and you are locked out for a moment."; if (S.me) S.me.lock_until = j.lock_until; }
+    else if (j.error === "locked") { msg.textContent = "Still locked. Wait for the countdown."; if (S.me) S.me.lock_until = j.lock_until; }
+    else if (j.error === "paused") msg.textContent = "The clock is paused. Answers open again when Lia restarts it.";
+    else if (j.error === "closed") msg.textContent = "Too late, the bell has gone on that round.";
+    else if (j.error === "already") msg.textContent = "You have already cracked this one.";
+    else msg.textContent = "That did not work. Try again.";
+    live(); return poll();
+  }).catch(function () { busy = false; msg.className = "msg bad"; msg.textContent = "No signal. Your answer was not sent. Try again."; live(); });
+});
+loop();
+})();
+</script>
+</body>
+</html>

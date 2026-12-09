@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Big screen · Hillwood High Tea</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,600..800,100,1;1,9..144,600..800,100,1&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=3">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+html,body{height:100%;overflow:hidden;font-size:1.55vw}
+.stage{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;padding:2.2vw 3vw 1.6vw;gap:1.4vw;background:var(--paper)}
+.stage::before{content:"";position:absolute;inset:0;background:url(assets/corner.jpg) left top/46vw auto no-repeat;mix-blend-mode:multiply;opacity:.9;pointer-events:none}
+.stage::after{content:"";position:absolute;inset:0;background:url(assets/corner.jpg) left top/40vw auto no-repeat;mix-blend-mode:multiply;opacity:.75;transform:rotate(180deg);pointer-events:none}
+.stage>*{position:relative;z-index:1}
+.top{display:flex;justify-content:space-between;align-items:center;padding-left:19vw}
+.top h1{font-size:3.2vw}
+.top .tod{font-family:var(--display);font-weight:800;font-size:2.6vw;font-variant-numeric:tabular-nums;background:#fff;border:.15vw solid var(--line);border-radius:99vw;padding:.3vw 1.6vw}
+.mid{min-height:0;display:grid;grid-template-columns:1.15fr 1fr;gap:2.4vw;align-items:center;padding:0 2vw}
+.mid.one{grid-template-columns:1fr;justify-items:center;text-align:center}
+.panel{background:rgba(255,255,255,.9);border:.15vw solid var(--line);border-radius:2vw;padding:1.8vw 2vw;display:flex;flex-direction:column;gap:1vw;box-shadow:0 .5vw 0 -.15vw var(--blush)}
+.kicker{font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--rasp-deep);font-size:1.25vw;display:flex;align-items:center;gap:.6vw}
+.mid.one .kicker{justify-content:center}
+.huge{font-family:var(--display);font-weight:800;font-variant-numeric:tabular-nums;font-size:17vw;line-height:.9;letter-spacing:-.02em}
+.huge.low{color:var(--rasp)}
+.title{font-size:5.4vw}
+.lead{font-size:2.1vw;max-width:46vw}
+.mid.one .lead{max-width:62vw}
+.where{display:flex;flex-direction:column;gap:.8vw}
+.where .rowt{display:grid;grid-template-columns:auto 1fr auto;gap:1vw;align-items:center;background:var(--c);color:var(--d);border-radius:1.4vw;padding:.8vw 1.2vw}
+.where .n{font-family:var(--display);font-weight:800;font-size:2.4vw;background:#fff;width:3.6vw;height:3.6vw;border-radius:50%;display:grid;place-items:center}
+.where .nm{font-weight:800;font-size:1.7vw;line-height:1.15;overflow-wrap:anywhere}
+.where .nm small{display:block;font-size:1.15vw;opacity:.85}
+.where .pt{font-family:var(--display);font-weight:800;font-size:2.4vw;font-variant-numeric:tabular-nums}
+ul.sched li{grid-template-columns:6vw 2.4vw 1fr;font-size:1.35vw;padding:.45vw .8vw}
+ul.sched small{font-size:1.05vw}
+.bottom{display:flex;justify-content:space-between;align-items:end;gap:2vw;min-height:5.6vw}
+.np{display:flex;align-items:center;gap:1vw;background:var(--ink);color:#fff;border-radius:99vw;padding:.5vw 2vw .5vw .5vw;max-width:46vw}
+.np img{width:4.6vw;height:4.6vw;border-radius:50%;object-fit:cover;animation:spin 14s linear infinite}
+.np b{display:block;font-size:1.5vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36vw}
+.np span{display:block;font-size:1.1vw;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36vw}
+@keyframes spin{to{transform:rotate(360deg)}}
+.join{display:flex;align-items:center;gap:1vw;background:#fff;border:.15vw solid var(--line);border-radius:1.6vw;padding:.7vw 1.2vw .7vw .7vw}
+.join .qr{width:7.5vw}.join .qr svg{display:block;width:100%;height:auto}
+.join b{font-size:1.5vw;display:block}.join span{font-size:1.1vw;color:var(--soft)}
+.tools{position:fixed;right:1vw;top:1vw;z-index:9;display:flex;gap:.5vw;opacity:0;transition:opacity .2s}
+body:hover .tools{opacity:1}
+.tools button{min-height:0;padding:.5vw 1vw;font-size:1vw;box-shadow:none}
+.veil{position:fixed;inset:0;z-index:8;background:rgba(67,33,63,.86);color:#fff;display:grid;place-items:center;text-align:center}
+.veil h1{font-size:9vw}.veil p{font-size:2.4vw}
+.chip{font-size:1.5vw;padding:.4vw 1.2vw .4vw .4vw}.chip b{width:2.4vw;height:2.4vw}
+.bigico{font-size:7vw}
+.steps i{width:1vw;height:1vw}
+.podium{display:flex;flex-direction:column;gap:.8vw;min-width:44vw}
+</style>
+</head>
+<body>
+<div class="tools"><button class="ghost" id="fs">Full screen</button><button class="ghost" id="sp" hidden>Connect Spotify</button></div>
+<div class="stage">
+  <div class="top"><h1>Hillwood <em>High Tea</em></h1><div class="tod" id="tod"></div></div>
+  <div class="mid one" id="mid"><p class="lead">Putting the kettle on…</p></div>
+  <div class="bottom"><div id="np"></div><div class="join" id="join"><div class="qr" id="qr"></div><div><b>Scan to follow the day</b><span>liamaree31.github.io/hightea</span></div></div></div>
+</div>
+<div id="veil"></div>
+<script src="icons.js?v=3"></script>
+<script src="core.js?v=3"></script>
+<script>
+(function () {
+"use strict";
+var H = window.HUNT, esc = H.esc, icon = H.icon, mid = document.getElementById("mid"), S = null, lastKey = "";
+
+/* ---------- QR ---------- */
+try { var q = qrcode(0, "Q"); q.addData(H.SITE); q.make(); document.getElementById("qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 6, scalable: true }); } catch (e) { document.getElementById("qr").hidden = true; }
+document.getElementById("fs").addEventListener("click", function () { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); });
+
+/* ---------- views ---------- */
+function whereRows(ph, mode) {
+  return '<div class="where">' + H.ranked(S.teams).map(function (t, i) {
+    var c = H.COLOURS[t.colour] || H.COLOURS.strawberry, sub = "";
+    if (mode === "round") { var st = H.stationFor(t.slot, ph.r); sub = "Station " + st.id + " · " + st.name + (t.solved.indexOf(st.id) >= 0 ? " · cracked!" : ""); }
+    else if (mode === "break") { var nx = H.stationFor(t.slot, ph.r + 1); sub = "Heading to station " + nx.id + " · " + nx.name; }
+    else if (mode === "final") sub = t.final_at ? "Final word locked in!" : "Still unscrambling…";
+    else sub = "Team " + t.slot + " · " + t.solved.length + " of 6 cracked";
+    return '<div class="rowt" style="--c:' + c.bg + ";--d:" + c.deep + '"><span class="n">' + (i + 1) + '</span><span class="nm">' + esc(t.name) + "<small>" + esc(sub) + '</small></span><span class="pt">' + t.points + "</span></div>";
+  }).join("") + "</div>";
+}
+function schedHtml() {
+  var nn = H.nowNext();
+  return '<ul class="sched">' + H.SCHEDULE.map(function (s, i) { return '<li class="' + (i < nn.cur ? "past" : i === nn.cur ? "now" : "") + '"><time>' + H.clock12(s.t) + "</time>" + icon(s.icon) + "<span><b>" + esc(s.title) + "</b><small>" + esc(s.sub) + "</small></span></li>"; }).join("") + "</ul>";
+}
+function vDay() {
+  var nn = H.nowNext(), left = '<div><p class="kicker">' + icon("sun-2") + "Right now</p>" +
+    (nn.now ? '<h2 class="title">' + esc(nn.now.title) + '</h2><p class="lead">' + esc(nn.now.sub) + "</p>" : '<h2 class="title">Welcome!</h2><p class="lead">Doors open at midday. Find a drink and a seat.</p>') +
+    (nn.next ? '<p class="lead" style="margin-top:1.4vw;color:var(--soft)">Next: <b>' + esc(nn.next.title) + "</b> at " + H.clock12(nn.next.t) + "</p>" : "") +
+    (S.teams.length ? '<p class="kicker" style="margin-top:1.8vw">' + icon("users-group-rounded") + 'Hunt teams locked in</p><div style="display:flex;flex-wrap:wrap;gap:.6vw;margin-top:.6vw">' + S.teams.map(function (t) { return H.chip(t); }).join("") + "</div>" : "") + "</div>";
+  return { cls: "mid", html: left + '<div class="panel"><p class="kicker">' + icon("clock-circle") + "The day</p>" + schedHtml() + "</div>" };
+}
+function vBrief(i) {
+  var b = H.BRIEF[Math.max(0, Math.min(H.BRIEF.length - 1, i))];
+  return { cls: "mid one", html: '<div class="pop"><p class="kicker">' + icon("question-circle") + "How the Hunt works · " + (i + 1) + " of " + H.BRIEF.length + '</p><div class="bigico" style="color:var(--rasp)">' + icon(b.icon) + '</div><h2 class="title">' + esc(b.title) + '</h2><p class="lead" style="margin:1vw auto">' + esc(b.body) + '</p><div class="steps" style="margin-top:1.4vw">' + H.BRIEF.map(function (_, j) { return '<i class="' + (j === i ? "on" : "") + '"></i>'; }).join("") + "</div></div>" };
+}
+function vRound(ph) {
+  return { cls: "mid", html: '<div><p class="kicker">' + icon("stopwatch") + "Round " + (ph.r + 1) + " of " + H.ROUNDS + '</p><div class="huge" data-timer></div><p class="lead">Crack it, type it in, bank the letter.</p></div><div class="panel"><p class="kicker">' + icon("ranking") + 'Who is where</p><div data-live="rows"></div></div>' };
+}
+function vBreak(ph) {
+  return { cls: "mid", html: '<div><p class="kicker">' + icon("bell-bing") + 'That\'s the bell</p><h2 class="title">Tea break</h2><div class="huge" style="font-size:12vw" data-timer></div><p class="lead">Put your station back exactly how you found it. Top up your drink. Walk to the next one.</p></div><div class="panel"><p class="kicker">' + icon("walking") + 'Next stations</p><div data-live="rows"></div></div>' };
+}
+function vFinal() {
+  return { cls: "mid", html: '<div><p class="kicker">' + icon("crown") + 'Last one</p><h2 class="title">The <em>final word</em></h2><p class="lead">Six letters. One word. First team to lock it in takes the biggest bonus.</p></div><div class="panel"><p class="kicker">' + icon("flag-checkered") + 'The race</p><div data-live="rows"></div></div>' };
+}
+function vDone() {
+  var top = H.ranked(S.teams)[0];
+  return { cls: "mid", html: '<div class="pop"><p class="kicker">' + icon("cup-first") + "Hunt champions</p>" + (top ? '<div class="bigico" style="color:var(--rasp)">' + icon("crown") + '</div><h2 class="title"><em>' + esc(top.name) + '</em></h2><p class="lead">take the cake with ' + top.points + " points.</p>" : '<h2 class="title">The Hunt is over</h2>') + '</div><div class="panel podium"><p class="kicker">' + icon("ranking") + 'Final scores</p><div data-live="rows"></div></div>' };
+}
+var doneAt = 0;
+function pick() {
+  var g = S.game, ph = H.phase(g);
+  if (g.status === "done") { if (!doneAt) doneAt = Date.now(); return Date.now() - doneAt > 10 * 60000 ? ["day", vDay] : ["done", vDone]; }
+  doneAt = 0;
+  if (ph.kind === "lobby") return g.brief_step != null ? ["brief" + g.brief_step, function () { return vBrief(g.brief_step); }] : ["day" + H.nowNext().cur + "|" + S.teams.map(function (t) { return t.slot + t.name; }).join(), vDay];
+  if (ph.kind === "round") return ["round" + ph.r, function () { return vRound(ph); }];
+  if (ph.kind === "break") return ["break" + ph.r, function () { return vBreak(ph); }];
+  return ["final", vFinal];
+}
+var lastPhase = "";
+function render() {
+  var d = new Date(); document.getElementById("tod").textContent = ((d.getHours() + 11) % 12 + 1) + ":" + ("0" + d.getMinutes()).slice(-2) + (d.getHours() < 12 ? " am" : " pm");
+  if (!S) return;
+  var g = S.game, ph = H.phase(g), p = pick();
+  if (p[0] !== lastKey) { lastKey = p[0]; var v = p[1](); mid.className = v.cls; mid.innerHTML = v.html; if (/^(round|break|final|done)/.test(p[0])) chime(p[0]); }
+  var tm = mid.querySelector("[data-timer]"); if (tm) { tm.textContent = H.fmt(ph.left); tm.classList.toggle("low", ph.kind === "round" && ph.left < 60000); }
+  var rows = mid.querySelector('[data-live="rows"]'); if (rows) { var h = whereRows(ph, g.status === "done" ? "done" : ph.kind); if (rows.__h !== h) { rows.innerHTML = h; rows.__h = h; } }
+  document.getElementById("join").style.visibility = ph.kind === "lobby" || g.status === "done" ? "visible" : "hidden";
+  document.getElementById("veil").innerHTML = g.status === "paused" ? '<div class="veil"><div><div class="bigico">' + icon("pause") + "</div><h1>Paused</h1><p>Stay put. Lia will restart the clock in a moment.</p></div></div>" : (g.rehearsal ? '<div class="banner test" style="position:fixed;left:50%;top:1vw;transform:translateX(-50%);z-index:9;font-size:1.2vw">Rehearsal mode</div>' : "");
+}
+function poll() { return H.rpc("hunt_state", {}).then(function (j) { S = j; render(); }).catch(function () {}); }
+(function loop() { poll().then(function () { setTimeout(loop, 1500); }); })();
+setInterval(render, 250);
+
+/* ---------- a little bell when the phase changes (needs one click on the page first) ---------- */
+var ac = null; document.addEventListener("click", function () { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } });
+function chime(k) {
+  if (!ac || k === lastPhase) return; lastPhase = k;
+  [880, 1320, 1760].forEach(function (f, i) { var o = ac.createOscillator(), gn = ac.createGain(), t = ac.currentTime + i * .22; o.type = "sine"; o.frequency.value = f; gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(.25, t + .02); gn.gain.exponentialRampToValueAtTime(.001, t + 1.6); o.connect(gn).connect(ac.destination); o.start(t); o.stop(t + 1.7); });
+}
+
+/* ---------- Spotify "now playing" ---------- */
+var CID = ""; // Spotify Client ID goes here
+var REDIRECT = H.SITE + "screen.html", SK = "hillwood-spotify", np = document.getElementById("np"), spBtn = document.getElementById("sp");
+function sget() { try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { return {}; } }
+function sset(o) { try { localStorage.setItem(SK, JSON.stringify(o)); } catch (e) {} }
+function b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function tokenCall(params) {
+  params.client_id = CID;
+  return fetch("https://accounts.spotify.com/api/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(params) })
+    .then(function (r) { return r.json(); }).then(function (j) { if (!j.access_token) throw new Error("spotify"); var s = sget(); s.access = j.access_token; s.exp = Date.now() + (j.expires_in - 60) * 1000; if (j.refresh_token) s.refresh = j.refresh_token; delete s.verifier; sset(s); return s; });
+}
+function connect() {
+  var v = b64(crypto.getRandomValues(new Uint8Array(48))); var s = sget(); s.verifier = v; sset(s);
+  crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)).then(function (h) {
+    location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({ client_id: CID, response_type: "code", redirect_uri: REDIRECT, code_challenge_method: "S256", code_challenge: b64(h), scope: "user-read-currently-playing user-read-playback-state" });
+  });
+}
+function access() { var s = sget(); if (s.access && s.exp > Date.now()) return Promise.resolve(s.access); if (s.refresh) return tokenCall({ grant_type: "refresh_token", refresh_token: s.refresh }).then(function (x) { return x.access; }); return Promise.reject(new Error("none")); }
+function playing() {
+  access().then(function (tok) { return fetch("https://api.spotify.com/v1/me/player/currently-playing", { headers: { Authorization: "Bearer " + tok } }); })
+    .then(function (r) { if (r.status === 204) return null; if (r.status === 401) { var s = sget(); delete s.access; sset(s); return null; } return r.json(); })
+    .then(function (j) {
+      spBtn.hidden = true;
+      if (!j || !j.item || !j.is_playing) { np.innerHTML = ""; return; }
+      var art = (j.item.album && j.item.album.images && j.item.album.images.length) ? j.item.album.images[j.item.album.images.length > 1 ? 1 : 0].url : "";
+      var who = (j.item.artists || []).map(function (a) { return a.name; }).join(", ");
+      var h = '<div class="np">' + (art ? '<img alt="" src="' + esc(art) + '">' : icon("vinyl-record", "bigico")) + "<div><span>" + icon("music-note-2") + " Now playing</span><b>" + esc(j.item.name) + "</b><span>" + esc(who) + "</span></div></div>";
+      if (np.__h !== h) { np.innerHTML = h; np.__h = h; }
+    }).catch(function () { spBtn.hidden = false; });
+}
+if (CID) {
+  spBtn.addEventListener("click", connect);
+  var code = new URLSearchParams(location.search).get("code"), s0 = sget();
+  var start = code && s0.verifier ? tokenCall({ grant_type: "authorization_code", code: code, redirect_uri: REDIRECT, code_verifier: s0.verifier }).catch(function () {}) : Promise.resolve();
+  if (location.search) history.replaceState(null, "", location.pathname);
+  start.then(function () { playing(); setInterval(playing, 5000); });
+}
+})();
+</script>
+</body>
+</html>

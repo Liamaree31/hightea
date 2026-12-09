@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#43213f">
+<title>Host remote · Hillwood High Tea</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,600..800,100,1;1,9..144,600..800,100,1&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=3">
+<style>
+.big{min-height:76px;font-size:1.3rem}
+.hands{background:var(--rasp);color:#fff;border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px;animation:pulse 1s ease-in-out infinite alternate}
+.hands button{background:#fff;color:var(--rasp-deep);box-shadow:none}
+@keyframes pulse{to{box-shadow:0 0 0 8px rgba(210,54,107,.25)}}
+.team{border:1.5px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;background:#fff}
+.team .row button{min-height:42px;padding:8px 10px;font-size:.9rem;box-shadow:none}
+.code{font-family:var(--display);font-size:2rem;font-weight:800;letter-spacing:.2em}
+details summary{font-weight:800;cursor:pointer;padding:6px 0}
+</style>
+</head>
+<body>
+<main class="wrap" id="app" style="padding-top:16px"><div class="card"><p class="soft">Loading your remote…</p></div></main>
+<script src="icons.js?v=3"></script>
+<script src="core.js?v=3"></script>
+<script>
+(function () {
+"use strict";
+var H = window.HUNT, esc = H.esc, icon = H.icon, app = document.getElementById("app"), LS = "hillwood-host-key";
+var key = "", S = null, lastKey = "", bad = false, offline = false, handsSeen = "";
+var m = /k=([A-Za-z0-9]+)/.exec(location.hash); if (m) { try { localStorage.setItem(LS, m[1]); } catch (e) {} history.replaceState(null, "", location.pathname); }
+try { key = localStorage.getItem(LS) || ""; } catch (e) {}
+
+function act(action, arg) {
+  return H.rpc("hunt_host", { p_key: key, p_action: action || "state", p_arg: arg || {} }).then(function (j) {
+    offline = false; if (!j.ok) { bad = true; S = null; render(true); return; } bad = false; S = j; render();
+  }).catch(function () { offline = true; render(); });
+}
+function hostOf(slot) { return (S.host || []).filter(function (h) { return h.slot === slot; })[0] || {}; }
+function phaseLabel(ph, g) {
+  if (g.status === "done") return "Finished";
+  if (ph.kind === "lobby") return "Waiting to start";
+  if (ph.kind === "round") return "Round " + (ph.r + 1) + " of " + H.ROUNDS;
+  if (ph.kind === "break") return "Tea break before round " + (ph.r + 2);
+  return "Final word race";
+}
+function view() {
+  if (!key || bad) return '<div class="card"><h2>Host remote</h2><p>' + (bad ? "That host key was not accepted." : "This page needs your private host link.") + ' Open the link saved in HOST-LINK.txt, or paste the key here.</p><form data-form="key" class="stack"><input id="hk" autocomplete="off" placeholder="Host key"><button type="submit">Unlock</button></form></div>';
+  if (!S) return '<div class="card"><p class="soft">Loading your remote…</p></div>';
+  var g = S.game, ph = H.phase(g), out = "", hands = (S.host || []).filter(function (h) { return h.hand_at; });
+  out += '<div class="card dark"><p class="eyebrow" style="color:#ffb3cd">' + icon("key") + 'Host remote</p><div style="display:flex;justify-content:space-between;align-items:end;gap:10px"><h2 data-live="label"></h2><div class="timer" data-timer></div></div><p class="soft" data-live="sub"></p></div>';
+  if (offline) out += '<div class="banner note">' + icon("danger-triangle") + "No signal. Buttons will not work until it is back.</div>";
+  if (g.rehearsal) out += '<div class="banner test">' + icon("magic-stick-3") + "Rehearsal mode: 1 minute rounds, 20 second breaks. Turn it off before the real thing.</div>";
+  if (hands.length) out += '<div class="hands">' + hands.map(function (h) { var t = S.teams.filter(function (x) { return x.slot === h.slot; })[0]; return "<div><b>" + icon("user-hand-up") + " " + esc(t ? t.name : "Team " + h.slot) + '</b> need a minute.</div><div class="row">' + (g.status === "running" ? '<button data-act="pause">Pause the clock</button>' : "") + '<button data-act="clear_hand" data-slot="' + h.slot + '">Dismiss</button></div>'; }).join("") + "</div>";
+
+  if (g.status === "lobby") out += '<button class="big" data-act="start" data-confirm="Start the Hunt for everyone now?">' + icon("play") + "Start the Hunt</button>";
+  else if (g.status === "running") out += '<button class="big plum" data-act="pause">' + icon("pause") + "Pause the clock</button>";
+  else if (g.status === "paused") out += '<button class="big" data-act="resume">' + icon("play") + "Resume the clock</button>";
+  if (g.status === "running" || g.status === "paused") {
+    if (ph.kind === "round" || ph.kind === "break") out += '<div class="row"><button class="ghost" data-act="add">' + icon("add-circle") + '1 more minute</button><button class="ghost" data-act="skip" data-confirm="Jump straight to the end of this ' + (ph.kind === "round" ? "round" : "break") + '?">' + icon("skip-next") + "Skip ahead</button></div>";
+    if (ph.kind === "final") out += '<button class="big" data-act="finish" data-confirm="End the Hunt and show the winner on the big screen?">' + icon("cup-first") + "Crown the winner</button>";
+  }
+  if (g.status === "lobby") {
+    var bs = g.brief_step;
+    out += '<div class="card tint-lilac"><p class="eyebrow">' + icon("projector") + "How to play, on the big screen</p>" + (bs == null ? '<p>Walk everyone through the rules before you start. It shows one card at a time.</p><button data-act="brief" data-step="0">Show the walkthrough</button>'
+      : "<h3>" + (bs + 1) + " of " + H.BRIEF.length + ": " + esc(H.BRIEF[bs].title) + '</h3><p class="soft">' + esc(H.BRIEF[bs].body) + '</p><div class="row"><button class="ghost" data-act="brief" data-step="' + Math.max(0, bs - 1) + '"' + (bs === 0 ? " disabled" : "") + '>Back</button><button data-act="brief" data-step="' + Math.min(H.BRIEF.length - 1, bs + 1) + '"' + (bs === H.BRIEF.length - 1 ? " disabled" : "") + '>Next</button></div><button class="quiet" data-act="brief" data-step="">Close the walkthrough</button>') + "</div>";
+  }
+  out += '<div class="card"><p class="eyebrow">' + icon("users-group-rounded") + "Teams (" + S.teams.length + ' of 4)</p><div class="stack" data-live="teams"></div></div>';
+  out += '<div class="card"><p class="eyebrow">' + icon("smartphone") + 'Handy links</p><div class="row"><button class="ghost" data-open="screen.html">Big screen</button><button class="ghost" data-open="print.html">QR printables</button></div></div>';
+  out += '<div class="card"><details><summary>Testing and resets</summary><div class="stack" style="margin-top:10px">' +
+    '<button class="ghost" data-act="rehearsal" data-on="' + (!g.rehearsal) + '" data-confirm="' + (g.rehearsal ? "Turn rehearsal OFF? This wipes the practice teams and sets real 15 minute rounds." : "Turn rehearsal ON? This wipes every team and uses 1 minute rounds.") + '">' + icon("magic-stick-3") + (g.rehearsal ? "Turn rehearsal mode off" : "Turn rehearsal mode on") + "</button>" +
+    '<button class="ghost" data-act="restart" data-confirm="Send everyone back to the start line? Teams stay, but all letters and points are wiped.">' + icon("restart") + "Restart the clock, keep the teams</button>" +
+    '<form data-form="reset" class="stack"><label for="rw">Wipe everything, teams included. Type RESET.<input id="rw" autocomplete="off" autocapitalize="characters"></label><button type="submit" class="plum">' + icon("trash-bin-trash") + "Wipe the whole game</button></form></div></details></div>";
+  return out;
+}
+function teamsHtml() {
+  var g = S.game, ph = H.phase(g);
+  if (!S.teams.length) return '<p class="soft">Nobody has locked in yet.</p>';
+  return H.ranked(S.teams).map(function (t) {
+    var h = hostOf(t.slot), st = ph.kind === "round" ? H.stationFor(t.slot, ph.r) : ph.kind === "break" ? H.stationFor(t.slot, ph.r + 1) : null;
+    return '<div class="team"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' + H.chip(t) + '<b style="font-family:var(--display);font-size:1.5rem">' + t.points + "</b></div>" +
+      '<p class="soft">' + t.solved.length + " of 6 cracked" + (st ? " · " + (ph.kind === "break" ? "heading to " : "at ") + st.id + " " + esc(st.name) + (ph.kind === "round" && t.solved.indexOf(st.id) >= 0 ? " (done)" : "") : "") + (t.final_at ? " · final word in" : "") + (h.penalty ? " · " + h.penalty + " lost to wrong guesses" : "") + (h.bonus ? " · " + (h.bonus > 0 ? "+" : "") + h.bonus + " from you" : "") + "</p>" +
+      (h.rejoin_code ? '<p>Rejoin code, good for 10 minutes: <span class="code">' + esc(h.rejoin_code) + "</span></p>" : "") +
+      '<div class="row"><button class="ghost" data-act="bonus" data-slot="' + t.slot + '" data-points="10">+10</button><button class="ghost" data-act="bonus" data-slot="' + t.slot + '" data-points="-10">−10</button><button class="ghost" data-act="rejoin" data-slot="' + t.slot + '">New phone</button>' +
+      (g.status === "lobby" ? '<button class="ghost" data-act="remove_team" data-slot="' + t.slot + '" data-confirm="Remove ' + esc(t.name) + ' so they can lock in again?">Remove</button>' : "") + "</div></div>";
+  }).join("");
+}
+function live() {
+  if (!S) return; var g = S.game, ph = H.phase(g);
+  var tm = app.querySelector("[data-timer]"); if (tm) tm.textContent = ph.kind === "round" || ph.kind === "break" ? H.fmt(ph.left) : "";
+  var set = function (n, h) { var x = app.querySelector('[data-live="' + n + '"]'); if (x && x.__h !== h) { x.innerHTML = h; x.__h = h; } };
+  set("label", esc(phaseLabel(ph, g)) + (g.status === "paused" ? " <em>(paused)</em>" : ""));
+  var total = H.ROUNDS * g.round_ms + (H.ROUNDS - 1) * g.break_ms, el = g.t0 ? Math.max(0, (g.paused_at || H.now()) - g.t0) : 0;
+  set("sub", ph.kind === "lobby" ? "Nothing is running. Teams can still lock in." : ph.kind === "final" ? "Teams are racing to lock in the final word." : g.status === "done" ? "The winner is on the big screen." : "About " + Math.ceil((total - el) / 60000) + " minutes of the Hunt left.");
+  set("teams", teamsHtml());
+}
+function render(force) {
+  var g = S && S.game, ph = g ? H.phase(g) : null;
+  var hands = S ? (S.host || []).filter(function (h) { return h.hand_at; }).map(function (h) { return h.slot; }).join(",") : "";
+  if (hands && hands !== handsSeen && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  handsSeen = hands;
+  var k = [!!key, bad, !!S, g && g.status, ph && ph.kind, ph && ph.r, g && g.brief_step, g && g.rehearsal, hands, offline].join("|");
+  if (force || k !== lastKey) { lastKey = k; app.innerHTML = view(); }
+  live();
+}
+app.addEventListener("click", function (ev) {
+  var b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.open) { window.open(b.dataset.open, "_blank"); return; }
+  var a = b.dataset.act; if (!a) return;
+  if (b.dataset.confirm && !window.confirm(b.dataset.confirm)) return;
+  var arg = {};
+  if (b.dataset.slot) arg.slot = +b.dataset.slot;
+  if (b.dataset.points) arg.points = +b.dataset.points;
+  if (a === "brief") arg.step = b.dataset.step;
+  if (a === "rehearsal") arg.on = b.dataset.on === "true";
+  if (a === "add") arg.ms = 60000;
+  act(a, arg);
+});
+app.addEventListener("submit", function (ev) {
+  ev.preventDefault(); var f = ev.target.dataset.form;
+  if (f === "key") { key = document.getElementById("hk").value.trim(); try { localStorage.setItem(LS, key); } catch (e) {} bad = false; act(); }
+  if (f === "reset") { var w = document.getElementById("rw"); if (w.value.trim().toUpperCase() === "RESET") { act("reset"); } else { w.value = ""; w.placeholder = "Type RESET to confirm"; } }
+});
+function loop() { (key && !bad ? act() : Promise.resolve()).then(function () { setTimeout(loop, document.hidden ? 6000 : 1500); }); }
+setInterval(function () { render(); }, 500);
+render(true); loop();
+})();
+</script>
+</body>
+</html>
