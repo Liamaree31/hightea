@@ -33,7 +33,7 @@ function petals() {
   document.body.appendChild(box); setTimeout(function () { box.remove(); }, 5600);
 }
 function hero(small) {
-  return '<header class="hero"' + (small ? ' style="padding:18px 20px 96px;background-size:150% auto"' : "") + '><span class="hand">end of harvest</span><h1' + (small ? ' style="font-size:2rem"' : "") + '>Hillwood <em>High Tea</em></h1></header>';
+  return '<header class="hero"' + (small ? ' style="padding:14px 20px 104px;background-size:128% auto"' : "") + '><span class="hand">end of harvest</span><h1' + (small ? ' style="font-size:2rem"' : "") + '>Hillwood <em>High Tea</em></h1></header>';
 }
 function testBanner() { return S && S.game.rehearsal ? '<div class="banner test">' + icon("magic-stick-3") + "Rehearsal mode. Nothing here counts.</div>" : ""; }
 function netBanner() { return '<div class="banner note" data-net ' + (offline ? "" : "hidden") + ">" + icon("danger-triangle") + "No signal right now. The clock is still running. Trying again…</div>"; }

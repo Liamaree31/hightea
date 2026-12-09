@@ -30,8 +30,14 @@ details summary{font-weight:800;cursor:pointer;padding:6px 0}
 "use strict";
 var H = window.HUNT, esc = H.esc, icon = H.icon, app = document.getElementById("app"), LS = "hillwood-host-key";
 var key = "", S = null, lastKey = "", bad = false, offline = false, handsSeen = "";
-var m = /k=([A-Za-z0-9]+)/.exec(location.hash); if (m) { try { localStorage.setItem(LS, m[1]); } catch (e) {} history.replaceState(null, "", location.pathname); }
+function grabKey() {
+  var m = /k=([A-Za-z0-9]+)/.exec(location.hash);
+  if (m) { key = m[1]; try { localStorage.setItem(LS, m[1]); } catch (e) {} history.replaceState(null, "", location.pathname); bad = false; return true; }
+  return false;
+}
 try { key = localStorage.getItem(LS) || ""; } catch (e) {}
+grabKey();
+window.addEventListener("hashchange", function () { if (grabKey()) { render(true); act(); } });
 
 function act(action, arg) {
   return H.rpc("hunt_host", { p_key: key, p_action: action || "state", p_arg: arg || {} }).then(function (j) {
