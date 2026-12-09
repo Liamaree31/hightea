@@ -156,7 +156,7 @@ function chime(k) {
 }
 
 /* ---------- Spotify "now playing" ---------- */
-var CID = ""; // Spotify Client ID goes here
+var CID = "1a328b71ebec46e9a9a84bf71c70231c"; // Spotify Client ID goes here
 var REDIRECT = H.SITE + "screen.html", SK = "hillwood-spotify", np = document.getElementById("np"), spBtn = document.getElementById("sp");
 function sget() { try { return JSON.parse(localStorage.getItem(SK)) || {}; } catch (e) { return {}; } }
 function sset(o) { try { localStorage.setItem(SK, JSON.stringify(o)); } catch (e) {} }
