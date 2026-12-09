@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,600..800,100,1;1,9..144,600..800,100,1&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
 html,body{height:100%;overflow:hidden;font-size:1.55vw}
@@ -49,6 +49,8 @@ ul.sched small{font-size:.95vw}
 .join{display:flex;align-items:center;gap:1vw;background:#fff;border:.15vw solid var(--line);border-radius:1.6vw;padding:.7vw 1.2vw .7vw .7vw}
 .join .qr{width:6vw}.join .qr svg{display:block;width:100%;height:auto}
 .join b{font-size:1.5vw;display:block}.join span{font-size:1.1vw;color:var(--soft)}
+.rightbits{display:flex;gap:1vw;align-items:end}
+.join.jam{background:var(--mint);border-color:#a9e3c6;max-width:30vw}
 .tools{position:fixed;right:1vw;top:1vw;z-index:9;display:flex;gap:.5vw;opacity:0;transition:opacity .2s}
 body.awake .tools{opacity:1}
 body:not(.awake){cursor:none}
@@ -67,7 +69,7 @@ body:not(.awake) .tools{pointer-events:none}
 <div class="stage">
   <div class="top"><h1>Hillwood <em>High Tea</em></h1><div class="tod" id="tod"></div></div>
   <div class="mid one" id="mid"><p class="lead">Putting the kettle on…</p></div>
-  <div class="bottom"><div id="np"></div><div class="join" id="join"><div class="qr" id="qr"></div><div><b>Scan to follow the day</b><span>liamaree31.github.io/hightea</span></div></div></div>
+  <div class="bottom"><div id="np"></div><div class="rightbits"><div class="join jam" id="jam" hidden><div class="qr" id="jamqr"></div><div><b>Be the DJ: join our Spotify Jam</b><span>Scan to add songs to the party queue from your phone. Kids are listening, so keep it family friendly.</span></div></div><div class="join" id="join"><div class="qr" id="qr"></div><div><b>Scan to follow the day</b><span>liamaree31.github.io/hightea</span></div></div></div></div>
 </div>
 <div id="veil"></div>
 <script src="icons.js?v=3"></script>
@@ -134,7 +136,7 @@ function pick() {
   if (ph.kind === "break") return ["break" + ph.r, function () { return vBreak(ph); }];
   return ["final", vFinal];
 }
-var lastPhase = "";
+var lastPhase = "", lastJam = null;
 function petals() {
   var box = document.createElement("div"); box.className = "petals"; var cols = ["#ffc2d1", "#ffd3b4", "#fff1a8", "#bdeed3", "#bcd0ff", "#dfcbff", "#d2366b"];
   for (var i = 0; i < 90; i++) { var p = document.createElement("i"); p.style.left = Math.random() * 100 + "vw"; p.style.background = cols[i % cols.length]; p.style.animationDuration = (3 + Math.random() * 4) + "s"; p.style.animationDelay = Math.random() * 3 + "s"; box.appendChild(p); }
@@ -147,6 +149,9 @@ function render() {
   if (p[0] !== lastKey) { lastKey = p[0]; var v = p[1](); mid.className = v.cls; mid.innerHTML = v.html; if (/^(round|break|final|done)/.test(p[0])) chime(p[0]); if (p[0] === "done") petals(); }
   var tm = mid.querySelector("[data-timer]"); if (tm) { tm.textContent = H.fmt(ph.left); tm.classList.toggle("low", ph.kind === "round" && ph.left < 60000); }
   var rows = mid.querySelector('[data-live="rows"]'); if (rows) { var h = whereRows(ph, g.status === "done" ? "done" : ph.kind); if (rows.__h !== h) { rows.innerHTML = h; rows.__h = h; } }
+  var jam = S.jam || "";
+  if (jam !== lastJam) { lastJam = jam; var jb = document.getElementById("jam"); if (jam) { try { var jq = qrcode(0, "M"); jq.addData(jam); jq.make(); document.getElementById("jamqr").innerHTML = jq.createSvgTag({ cellSize: 6, margin: 6, scalable: true }); jb.hidden = false; } catch (e) { jb.hidden = true; } } else jb.hidden = true; }
+  document.getElementById("join").style.display = jam && !(ph.kind === "lobby" || g.status === "done") ? "none" : "";
   document.getElementById("join").style.visibility = ph.kind === "lobby" || g.status === "done" ? "visible" : "hidden";
   document.getElementById("veil").innerHTML = g.status === "paused" ? '<div class="veil"><div><div class="bigico">' + icon("pause") + "</div><h1>Paused</h1><p>Stay put. Lia will restart the clock in a moment.</p></div></div>" : (g.rehearsal ? '<div class="banner test" style="position:fixed;left:50%;bottom:.6vw;transform:translateX(-50%);z-index:9;font-size:1.1vw">Rehearsal mode</div>' : "");
 }

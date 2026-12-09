@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,600..800,100,1;1,9..144,600..800,100,1&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 </head>
 <body>
 <main class="wrap" id="app">
@@ -48,7 +48,7 @@ function vLanding() {
       : '<button data-act="join">' + icon("users-group-rounded") + "I'm holding my team's phone</button>") +
     '<button class="' + (started || full ? "" : "ghost") + '" data-act="watch">' + icon("eye") + "I'm just here for the scones</button>" +
     '<p class="soft">One phone per team plays. Everyone else can follow along.</p></div>' +
-    '<button class="quiet" data-act="code">Swapping phones? Enter a rejoin code</button>';
+    '<div data-live="jam"></div><button class="quiet" data-act="code">Swapping phones? Enter a rejoin code</button>';
 }
 function vJoin() {
   var d = joinDraft;
@@ -142,7 +142,7 @@ function vWatch() {
   else if (ph.kind === "done") return vDone() + '<button class="quiet" data-act="home">Back to the start</button>';
   else mid = '<div class="card tint-blush"><p class="eyebrow">' + icon("flag-checkered") + 'The Hunt is on</p><div style="display:flex;justify-content:space-between;align-items:end;gap:12px"><h2 data-live="phase"></h2><div class="timer" data-timer></div></div>' + pauseBanner() + '<div data-live="where"></div></div>' +
     '<div class="card"><p class="eyebrow">' + icon("ranking") + 'Leaderboard</p><div data-live="board"></div></div>';
-  return hero(true) + netBanner() + testBanner() + mid + schedCard() + '<button class="quiet" data-act="home">Back to the start</button>';
+  return hero(true) + netBanner() + testBanner() + mid + '<div data-live="jam"></div>' + schedCard() + '<button class="quiet" data-act="home">Back to the start</button>';
 }
 
 /* ---------- live bits that update without redrawing the form ---------- */
@@ -155,6 +155,7 @@ function live() {
   var pts = app.querySelector("[data-pts]"); if (pts && me) pts.textContent = me.points;
   setLive("board", H.leaderboard(S.teams, { me: me && me.slot }));
   setLive("teams", S.teams.length ? '<div class="stack">' + S.teams.map(function (t) { return "<div>" + H.chip(t) + "</div>"; }).join("") + "</div>" : '<p class="soft">Nobody yet. Be first.</p>');
+  setLive("jam", S.jam ? '<div class="card tint-mint"><p class="eyebrow">' + icon("music-note-2") + 'Be the DJ</p><p>We have a Spotify Jam going. That means you can add songs to the party queue from your own phone. Kids are listening, so keep it family friendly.</p><a class="btn" href="' + esc(S.jam) + '" target="_blank" rel="noopener">' + icon("vinyl-record") + 'Add a song</a></div>' : "");
   var nn = H.nowNext();
   setLive("nownext", (nn.now ? "<h2>" + esc(nn.now.title) + '</h2><p>' + esc(nn.now.sub) + "</p>" : "<h2>Doors open at midday</h2><p>Punch, tea bar and nibbles to start.</p>") + (nn.next ? '<p class="soft" style="margin-top:8px">Next: <b>' + esc(nn.next.title) + "</b> at " + H.clock12(nn.next.t) + "</p>" : ""));
   setLive("sched", '<ul class="sched">' + H.SCHEDULE.map(function (s, i) { return '<li class="' + (i < nn.cur ? "past" : i === nn.cur ? "now" : "") + '"><time>' + H.clock12(s.t) + "</time>" + icon(s.icon) + "<span><b>" + esc(s.title) + "</b><small>" + esc(s.sub) + "</small></span></li>"; }).join("") + "</ul>");

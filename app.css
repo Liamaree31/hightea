@@ -100,6 +100,7 @@ ul.sched b{display:block}ul.sched small{color:var(--soft)}
 .steps{display:flex;gap:5px;justify-content:center}
 .steps i{width:9px;height:9px;border-radius:50%;background:var(--line)}.steps i.on{background:var(--rasp)}
 .bigico{font-size:3rem;color:var(--rasp)}
+a.btn{font-weight:800;border-radius:999px;padding:14px 20px;background:var(--rasp);color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;box-shadow:0 4px 0 var(--rasp-deep)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;z-index:20;max-width:92vw;text-align:center}
 .pop{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
