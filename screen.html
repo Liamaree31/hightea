@@ -50,7 +50,9 @@ ul.sched small{font-size:.95vw}
 .join .qr{width:6vw}.join .qr svg{display:block;width:100%;height:auto}
 .join b{font-size:1.5vw;display:block}.join span{font-size:1.1vw;color:var(--soft)}
 .tools{position:fixed;right:1vw;top:1vw;z-index:9;display:flex;gap:.5vw;opacity:0;transition:opacity .2s}
-body:hover .tools{opacity:1}
+body.awake .tools{opacity:1}
+body:not(.awake){cursor:none}
+body:not(.awake) .tools{pointer-events:none}
 .tools button{min-height:0;padding:.5vw 1vw;font-size:1vw;box-shadow:none}
 .veil{position:fixed;inset:0;z-index:8;background:rgba(67,33,63,.86);color:#fff;display:grid;place-items:center;text-align:center}
 .veil h1{font-size:9vw}.veil p{font-size:2.4vw}
@@ -78,6 +80,10 @@ var H = window.HUNT, esc = H.esc, icon = H.icon, mid = document.getElementById("
 /* ---------- QR ---------- */
 try { var q = qrcode(0, "Q"); q.addData(H.SITE); q.make(); document.getElementById("qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 6, scalable: true }); } catch (e) { document.getElementById("qr").hidden = true; }
 document.getElementById("fs").addEventListener("click", function () { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); });
+
+/* Buttons and the mouse pointer only show for 3 seconds after the mouse moves. */
+var idleT = null;
+document.addEventListener("mousemove", function () { document.body.classList.add("awake"); clearTimeout(idleT); idleT = setTimeout(function () { document.body.classList.remove("awake"); }, 3000); });
 
 /* ---------- views ---------- */
 function whereRows(ph, mode) {
