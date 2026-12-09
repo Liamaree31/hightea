@@ -34,7 +34,7 @@
         "Touch the floor and the whole team goes back to the last checkpoint cone.",
         "Each checkpoint cone hides a Morse code card. Read all five in order and decode them with the key at the end."],
       reset: ["Every Morse card back under its own cone, in the same order.", "Hacky sacks back at the start line."] },
-    { id: 2, name: "Sniper Run", icon: "target", kind: "text", ask: "The unscrambled word",
+    { id: 2, name: "Balloon Dash", icon: "target", kind: "text", ask: "The unscrambled word",
       rules: ["Pick your best shot. They get the blaster and stand on the line.",
         "Everyone else grabs a balloon from your team's bunch. Your balloon is your life. Run.",
         "When you are hit, pop your balloon and keep the letter that falls out.",
