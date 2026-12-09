@@ -193,7 +193,7 @@ function render(force) {
 function poll() {
   return H.rpc("hunt_state", { p_token: store.token || null }).then(function (j) {
     offline = false;
-    if (store.token && (j.gone || (store.epoch && j.game.epoch !== store.epoch))) { delete store.token; delete store.epoch; store.mode = null; keep(); view = "landing"; toast("The game was reset. Lock your team in again."); j.me = null; }
+    if (store.token && (j.gone || (store.epoch && j.game.epoch !== store.epoch))) { delete store.token; delete store.epoch; store.mode = null; keep(); view = "landing"; toast(j.gone && store.epoch === j.game.epoch ? "Your team has moved to another phone." : "The game was reset. Lock your team in again."); j.me = null; }
     S = j; if (!S.me) S.me = null; render();
   }).catch(function () { offline = true; live(); });
 }
