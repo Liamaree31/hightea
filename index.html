@@ -140,7 +140,7 @@ function boardCard() { return '<div class="card"><p class="eyebrow">' + icon("ra
 function vDone() {
   var top = H.ranked(S.teams)[0];
   return hero(true) + '<div class="card dark pop" style="text-align:center"><div class="bigico" style="color:#ffb3cd">' + icon("cup-first") + '</div><p class="eyebrow" style="justify-content:center;color:#ffb3cd">The Hunt is over</p>' + (top ? "<h1><em>" + esc(top.name) + "</em></h1><h2>take the cake with " + top.points + " points</h2>" : "<h2>No teams played</h2>") + "</div>" +
-    '<div class="card"><p class="eyebrow">' + icon("ranking") + 'Final scores</p><div data-live="board"></div></div>' + schedCard();
+    '<div data-live="jam"></div><div class="card"><p class="eyebrow">' + icon("ranking") + 'Final scores</p><div data-live="board"></div></div>' + schedCard();
 }
 function schedCard() { return '<div class="card"><p class="eyebrow">' + icon("clock-circle") + 'The day</p><div data-live="sched"></div></div>'; }
 function vWatch() {
@@ -162,7 +162,8 @@ function live() {
   var pts = app.querySelector("[data-pts]"); if (pts && me) pts.textContent = me.points;
   setLive("board", H.leaderboard(S.teams, { me: me && me.slot }));
   setLive("teams", S.teams.length ? '<div class="stack">' + S.teams.map(function (t) { return "<div>" + H.chip(t) + "</div>"; }).join("") + "</div>" : '<p class="soft">Nobody yet. Be first.</p>');
-  setLive("jam", S.jam ? '<div class="card tint-mint"><p class="eyebrow">' + icon("music-note-2") + 'Be the DJ</p><p>We have a Spotify Jam going. That means you can add songs to the party queue from your own phone. Kids are listening, so keep it family friendly.</p><a class="btn" href="' + esc(S.jam) + '" target="_blank" rel="noopener">' + icon("vinyl-record") + 'Add a song</a></div>' : "");
+  var awardsHtml = S.awards && S.awards.length ? '<div class="card tint-lemon"><p class="eyebrow">' + icon("medal-ribbon-star") + 'Party awards</p><h2>Today\'s winners</h2><ul class="ticks">' + S.awards.map(function (a) { return "<li>" + icon("stars") + "<span><b>" + esc(a.name) + "</b><br>" + esc(a.award) + "</span></li>"; }).join("") + "</ul></div>" : "";
+  setLive("jam", awardsHtml + (S.jam ? '<div class="card tint-mint"><p class="eyebrow">' + icon("music-note-2") + 'Be the DJ</p><p>We have a Spotify Jam going. That means you can add songs to the party queue from your own phone. Kids are listening, so keep it family friendly.</p><a class="btn" href="' + esc(S.jam) + '" target="_blank" rel="noopener">' + icon("vinyl-record") + 'Add a song</a></div>' : ""));
   var nn = H.nowNext();
   setLive("nownext", (nn.now ? "<h2>" + esc(nn.now.title) + '</h2><p>' + esc(nn.now.sub) + "</p>" : "<h2>Doors open at midday</h2><p>Punch, tea bar and nibbles to start.</p>") + (nn.next ? '<p class="soft" style="margin-top:8px">Next: <b>' + esc(nn.next.title) + "</b> at " + H.clock12(nn.next.t) + "</p>" : ""));
   setLive("sched", '<ul class="sched">' + H.SCHEDULE.map(function (s, i) { return '<li class="' + (i < nn.cur ? "past" : i === nn.cur ? "now" : "") + '"><time>' + H.clock12(s.t) + "</time>" + icon(s.icon) + "<span><b>" + esc(s.title) + "</b><small>" + esc(s.sub) + "</small></span></li>"; }).join("") + "</ul>");

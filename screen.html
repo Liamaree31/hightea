@@ -126,9 +126,19 @@ function vDone() {
   var top = H.ranked(S.teams)[0];
   return { cls: "mid", html: '<div class="pop"><p class="kicker">' + icon("cup-first") + "Hunt champions</p>" + (top ? '<div class="bigico" style="color:var(--rasp)">' + icon("crown") + '</div><h2 class="title"><em>' + esc(top.name) + '</em></h2><p class="lead">take the cake with ' + top.points + " points.</p>" : '<h2 class="title">The Hunt is over</h2>') + '</div><div class="panel podium"><p class="kicker">' + icon("ranking") + 'Final scores</p><div data-live="rows"></div></div>' };
 }
+function vAwards() {
+  var top = H.ranked(S.teams)[0], cols = ["strawberry", "lemon", "mint", "blueberry", "lilac", "peach"];
+  return { cls: "mid", html: '<div class="pop"><p class="kicker">' + icon("medal-ribbon-star") + 'And the awards go to</p><h2 class="title">Today\'s <em>winners</em></h2>' +
+    (top && S.teams.length ? '<p class="lead" style="margin-top:1.2vw">' + icon("crown") + " Hunt champions: <b>" + esc(top.name) + "</b></p>" : "") +
+    '</div><div class="panel"><p class="kicker">' + icon("stars") + 'Party awards</p><div class="where">' + S.awards.map(function (a, i) {
+      var c = H.COLOURS[cols[i % cols.length]];
+      return '<div class="rowt" style="--c:' + c.bg + ";--d:" + c.deep + ';grid-template-columns:auto 1fr"><span class="n">' + icon("medal-ribbon-star") + '</span><span class="nm" style="font-size:2.5vw;font-family:var(--display)">' + esc(a.name) + '<small style="font-family:var(--body);font-size:1.3vw">' + esc(a.award) + "</small></span></div>";
+    }).join("") + "</div></div>" };
+}
 var doneAt = 0;
 function pick() {
   var g = S.game, ph = H.phase(g);
+  if (S.awards && S.awards.length) return ["awards" + JSON.stringify(S.awards), vAwards];
   if (g.status === "done") { if (!doneAt) doneAt = Date.now(); return Date.now() - doneAt > 10 * 60000 ? ["day", vDay] : ["done", vDone]; }
   doneAt = 0;
   if (ph.kind === "lobby") return g.brief_step != null ? ["brief" + g.brief_step, function () { return vBrief(g.brief_step); }] : ["day" + H.nowNext().cur + "|" + S.teams.map(function (t) { return t.slot + t.name; }).join(), vDay];
@@ -146,13 +156,13 @@ function render() {
   var d = new Date(); document.getElementById("tod").textContent = ((d.getHours() + 11) % 12 + 1) + ":" + ("0" + d.getMinutes()).slice(-2) + (d.getHours() < 12 ? " am" : " pm");
   if (!S) return;
   var g = S.game, ph = H.phase(g), p = pick();
-  if (p[0] !== lastKey) { lastKey = p[0]; var v = p[1](); mid.className = v.cls; mid.innerHTML = v.html; if (/^(round|break|final|done)/.test(p[0])) chime(p[0]); if (p[0] === "done") petals(); }
+  if (p[0] !== lastKey) { lastKey = p[0]; var v = p[1](); mid.className = v.cls; mid.innerHTML = v.html; if (/^(round|break|final|done)/.test(p[0])) chime(p[0]); if (p[0] === "done" || p[0].indexOf("awards") === 0) petals(); }
   var tm = mid.querySelector("[data-timer]"); if (tm) { tm.textContent = H.fmt(ph.left); tm.classList.toggle("low", ph.kind === "round" && ph.left < 60000); }
   var rows = mid.querySelector('[data-live="rows"]'); if (rows) { var h = whereRows(ph, g.status === "done" ? "done" : ph.kind); if (rows.__h !== h) { rows.innerHTML = h; rows.__h = h; } }
   var jam = S.jam || "";
   if (jam !== lastJam) { lastJam = jam; var jb = document.getElementById("jam"); if (jam) { try { var jq = qrcode(0, "M"); jq.addData(jam); jq.make(); document.getElementById("jamqr").innerHTML = jq.createSvgTag({ cellSize: 6, margin: 6, scalable: true }); jb.hidden = false; } catch (e) { jb.hidden = true; } } else jb.hidden = true; }
   document.getElementById("join").style.display = jam && !(ph.kind === "lobby" || g.status === "done") ? "none" : "";
-  document.getElementById("join").style.visibility = ph.kind === "lobby" || g.status === "done" ? "visible" : "hidden";
+  document.getElementById("join").style.visibility = ph.kind === "lobby" || g.status === "done" || (S.awards && S.awards.length) ? "visible" : "hidden";
   document.getElementById("veil").innerHTML = g.status === "paused" ? '<div class="veil"><div><div class="bigico">' + icon("pause") + "</div><h1>Paused</h1><p>Stay put. Lia will restart the clock in a moment.</p></div></div>" : (g.rehearsal ? '<div class="banner test" style="position:fixed;left:50%;bottom:.6vw;transform:translateX(-50%);z-index:9;font-size:1.1vw">Rehearsal mode</div>' : "") + (S.vote && S.vote.open ? '<div class="banner" style="position:fixed;left:50%;top:7.4vw;transform:translateX(-50%);z-index:7;font-size:1.8vw;background:var(--lilac);color:#5b3aa0;padding:.9vw 2.2vw;border-radius:99vw;box-shadow:0 .4vw 0 #cdb7f5;white-space:nowrap">' + icon("medal-ribbon-star") + "Team vote is open! Grab your team phone and vote.</div>" : "");
 }
 function poll() { return H.rpc("hunt_state", {}).then(function (j) { S = j; render(); }).catch(function () {}); }
