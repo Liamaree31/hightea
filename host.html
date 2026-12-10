@@ -29,7 +29,7 @@ details summary{font-weight:800;cursor:pointer;padding:6px 0}
 (function () {
 "use strict";
 var H = window.HUNT, esc = H.esc, icon = H.icon, app = document.getElementById("app"), LS = "hillwood-host-key";
-var key = "", S = null, lastKey = "", bad = false, offline = false, handsSeen = "";
+var V = null, key = "", S = null, lastKey = "", bad = false, offline = false, handsSeen = "";
 function grabKey() {
   var m = /k=([A-Za-z0-9]+)/.exec(location.hash);
   if (m) { key = m[1]; try { localStorage.setItem(LS, m[1]); } catch (e) {} history.replaceState(null, "", location.pathname); bad = false; return true; }
@@ -74,6 +74,10 @@ function view() {
       : "<h3>" + (bs + 1) + " of " + H.BRIEF.length + ": " + esc(H.BRIEF[bs].title) + '</h3><p class="soft">' + esc(H.BRIEF[bs].body) + '</p><div class="row"><button class="ghost" data-act="brief" data-step="' + Math.max(0, bs - 1) + '"' + (bs === 0 ? " disabled" : "") + '>Back</button><button data-act="brief" data-step="' + Math.min(H.BRIEF.length - 1, bs + 1) + '"' + (bs === H.BRIEF.length - 1 ? " disabled" : "") + '>Next</button></div><button class="quiet" data-act="brief" data-step="">Close the walkthrough</button>') + "</div>";
   }
   out += '<div class="card"><p class="eyebrow">' + icon("users-group-rounded") + "Teams (" + S.teams.length + ' of 4)</p><div class="stack" data-live="teams"></div></div>';
+  var vo = S.vote || { open: false, cats: [] };
+  out += '<div class="card tint-lilac"><p class="eyebrow">' + icon("medal-ribbon-star") + 'Team vote</p>' + (vo.open ? '<p>Voting is open on the four team phones. Each team agrees on one name per award.</p><button class="plum" data-vote="close">Close voting</button>'
+    : '<p>Four awards, voted by the teams on their phones. Rename them if you like, then open it.</p><form data-form="voteopen" class="stack">' + [0, 1, 2, 3].map(function (i) { return '<input data-cat="' + i + '" maxlength="40" autocomplete="off" value="' + esc(vo.cats[i] || "") + '">'; }).join("") + '<button type="submit">Open team voting</button></form>') +
+    '<div data-live="votes"></div><button class="quiet" data-vote="clear" data-confirm="Wipe every vote so far?">Clear all votes</button></div>';
   out += '<div class="card tint-mint"><p class="eyebrow">' + icon("music-note-2") + 'Spotify Jam</p>' + (S.jam ? '<p>The Jam QR is up on the big screen, and phones have an Add a song button.</p><button class="ghost" data-jam="clear">Take the Jam QR down</button>' : '<p>Start a Jam in Spotify, tap Share, copy the link and paste it here. A QR for it pops up on the big screen.</p><form data-form="jam" class="stack"><input id="jl" autocomplete="off" inputmode="url" placeholder="Paste the Jam link"><p class="msg bad" data-jammsg role="status"></p><button type="submit">Show the Jam QR</button></form>') + "</div>";
   out += '<div class="card"><p class="eyebrow">' + icon("smartphone") + 'Handy links</p><div class="row"><button class="ghost" data-open="screen.html">Big screen</button><button class="ghost" data-open="print.html">QR printables</button></div></div>';
   out += '<div class="card"><details><summary>Testing and resets</summary><div class="stack" style="margin-top:10px">' +
@@ -94,6 +98,16 @@ function teamsHtml() {
       (g.status === "lobby" ? '<button class="ghost" data-act="remove_team" data-slot="' + t.slot + '" data-confirm="Remove ' + esc(t.name) + ' so they can lock in again?">Remove</button>' : "") + "</div></div>";
   }).join("");
 }
+function votePoll() { return H.rpc("hunt_vote_host", { p_key: key, p_action: "state" }).then(function (j) { if (j.ok) { V = j; live(); } }).catch(function () {}); }
+function votesHtml() {
+  if (!V || !V.votes || !V.votes.length) return '<p class="soft">No votes in yet.</p>';
+  var voted = {}; V.votes.forEach(function (v) { voted[v.team] = 1; });
+  return '<p class="soft">' + Object.keys(voted).length + " of " + S.teams.length + " teams have voted.</p>" + V.cats.map(function (c, i) {
+    var g = {}; V.votes.filter(function (v) { return v.cat === i + 1; }).forEach(function (v) { var k = v.name.trim().toLowerCase(); (g[k] = g[k] || { name: v.name, teams: [] }).teams.push(v.team); });
+    var rows = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return b.teams.length - a.teams.length; });
+    return '<div style="margin-top:10px"><b>' + esc(c) + "</b>" + (rows.length ? rows.map(function (r) { return "<div>" + esc(r.name) + " <b>×" + r.teams.length + '</b> <span class="soft">(' + esc(r.teams.join(", ")) + ")</span></div>"; }).join("") : '<div class="soft">No votes</div>') + "</div>";
+  }).join("");
+}
 function live() {
   if (!S) return; var g = S.game, ph = H.phase(g);
   var tm = app.querySelector("[data-timer]"); if (tm) tm.textContent = ph.kind === "round" || ph.kind === "break" ? H.fmt(ph.left) : "";
@@ -102,19 +116,21 @@ function live() {
   var total = H.ROUNDS * g.round_ms + (H.ROUNDS - 1) * g.break_ms, el = g.t0 ? Math.max(0, (g.paused_at || H.now()) - g.t0) : 0;
   set("sub", ph.kind === "lobby" ? "Nothing is running. Teams can still lock in." : ph.kind === "final" ? "Teams are racing to lock in the final word." : g.status === "done" ? "The winner is on the big screen." : "About " + Math.ceil((total - el) / 60000) + " minutes of the Hunt left.");
   set("teams", teamsHtml());
+  set("votes", votesHtml());
 }
 function render(force) {
   var g = S && S.game, ph = g ? H.phase(g) : null;
   var hands = S ? (S.host || []).filter(function (h) { return h.hand_at; }).map(function (h) { return h.slot; }).join(",") : "";
   if (hands && hands !== handsSeen && navigator.vibrate) navigator.vibrate([200, 100, 200]);
   handsSeen = hands;
-  var k = [!!key, bad, !!S, g && g.status, ph && ph.kind, ph && ph.r, g && g.brief_step, g && g.rehearsal, hands, offline, S && S.jam].join("|");
+  var k = [!!key, bad, !!S, g && g.status, ph && ph.kind, ph && ph.r, g && g.brief_step, g && g.rehearsal, hands, offline, S && S.jam, S && S.vote && S.vote.open].join("|");
   if (force || k !== lastKey) { lastKey = k; app.innerHTML = view(); }
   live();
 }
 app.addEventListener("click", function (ev) {
   var b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.open) { window.open(b.dataset.open, "_blank"); return; }
+  if (b.dataset.vote) { if (b.dataset.confirm && !window.confirm(b.dataset.confirm)) return; H.rpc("hunt_vote_host", { p_key: key, p_action: b.dataset.vote }).then(function () { return act(); }).then(votePoll).catch(function () {}); return; }
   if (b.dataset.jam) { H.rpc("hunt_jam", { p_key: key, p_url: "" }).then(function () { act(); }).catch(function () {}); return; }
   var a = b.dataset.act; if (!a) return;
   if (b.dataset.confirm && !window.confirm(b.dataset.confirm)) return;
@@ -129,6 +145,7 @@ app.addEventListener("click", function (ev) {
 app.addEventListener("submit", function (ev) {
   ev.preventDefault(); var f = ev.target.dataset.form;
   if (f === "key") { key = document.getElementById("hk").value.trim(); try { localStorage.setItem(LS, key); } catch (e) {} bad = false; act(); }
+  if (f === "voteopen") { var cats = Array.prototype.map.call(ev.target.querySelectorAll("[data-cat]"), function (x) { return x.value.trim(); }); H.rpc("hunt_vote_host", { p_key: key, p_action: "open", p_cats: cats }).then(function () { return act(); }).then(votePoll).catch(function () {}); }
   if (f === "jam") {
     var jm = app.querySelector("[data-jammsg]"), found = /https:\/\/\S+/.exec(document.getElementById("jl").value || "");
     if (!found) { jm.textContent = "Paste the link Spotify gives you when you tap Share in the Jam."; return; }
@@ -136,7 +153,7 @@ app.addEventListener("submit", function (ev) {
   }
   if (f === "reset") { var w = document.getElementById("rw"); if (w.value.trim().toUpperCase() === "RESET") { act("reset"); } else { w.value = ""; w.placeholder = "Type RESET to confirm"; } }
 });
-function loop() { (key && !bad ? act() : Promise.resolve()).then(function () { setTimeout(loop, document.hidden ? 6000 : 1500); }); }
+function loop() { (key && !bad ? act().then(votePoll) : Promise.resolve()).then(function () { setTimeout(loop, document.hidden ? 6000 : 1500); }); }
 setInterval(function () { render(); }, 500);
 render(true); loop();
 })();
