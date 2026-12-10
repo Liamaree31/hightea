@@ -30,7 +30,7 @@
   var STATIONS = [
     { id: 1, name: "Lava Crossing", icon: "fire", kind: "text", ask: "The decoded word",
       rules: ["The floor is lava. Your whole team has to get from the start to the end.",
-        "You can only stand in a chalk circle that has a hacky sack in it. There are five circles between checkpoints and only four hacky sacks, so pass one forward.",
+        "You can only stand in a chalk circle that has a hacky sack in it. There are five circles between checkpoints and only two hacky sacks, so you will have to keep passing them forward.",
         "Touch the floor and the whole team goes back to the last checkpoint cone.",
         "Each checkpoint cone hides a Morse code card. Read all five in order and decode them with the key at the end."],
       reset: ["Every Morse card back under its own cone, in the same order.", "Hacky sacks back at the start line."] },
