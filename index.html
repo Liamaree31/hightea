@@ -61,7 +61,7 @@ function vJoin() {
       '<button data-act="lock">' + icon("lock-keyhole") + 'Lock it in</button><button class="ghost" data-act="unconfirm">Go back</button></div>';
   }
   return hero(true) + '<div class="card"><p class="eyebrow">' + icon("users-group-rounded") + 'Your team</p><h2>Agree on these together</h2>' +
-    '<label>Which team number did the hat give you?<div class="picks" data-slots>' + [1, 2, 3, 4].map(function (n) { return '<button type="button" data-slot="' + n + '" aria-pressed="' + (d.slot === n) + '">' + n + "</button>"; }).join("") + "</div></label>" +
+    '<label>Pick a team number. First in, first served.<div class="picks" data-slots>' + [1, 2, 3, 4].map(function (n) { return '<button type="button" data-slot="' + n + '" aria-pressed="' + (d.slot === n) + '">' + n + "</button>"; }).join("") + "</div></label>" +
     '<label for="tname">Team name<input id="tname" maxlength="24" autocomplete="off" placeholder="Something you can shout" value="' + esc(d.name) + '"></label>' +
     '<label>Team colour<div class="swatches" data-cols>' + Object.keys(H.COLOURS).map(function (k) { var c = H.COLOURS[k]; return '<button type="button" data-colour="' + k + '" style="--c:' + c.bg + ";--d:" + c.deep + '" aria-pressed="' + (d.colour === k) + '">' + c.label + "</button>"; }).join("") + "</div></label>" +
     '<p class="msg bad" data-joinmsg role="status"></p>' +
