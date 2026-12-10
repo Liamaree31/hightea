@@ -59,11 +59,11 @@
         "Enter the three months they started, earliest first."],
       reset: ["Every flower flipped back to face out.", "Nothing pulled off the wall."] },
     { id: 6, name: "The Year That Was", icon: "calendar", kind: "text", ask: "The four letter word",
-      rules: ["Four things went properly wrong at Hillwood this year. Their photos are around the room.",
-        "Work out which month each one happened. The back of the photo will help.",
+      rules: ["Four things went properly wrong at Hillwood this year. Each one has a 'Remember when' note waiting for you here.",
+        "Work out which month each one happened. The back of the note will help.",
         "Find the calendar. Every month has a letter, but only four of them are yours.",
         "Put your four letters in the order the disasters happened."],
-      reset: ["Photos back where they were, picture side out.", "Calendar pages untouched and in place."] }
+      reset: ["Notes back where they were, 'Remember when' side facing up.", "Calendar pages untouched and in place."] }
   ];
   var OFFSETS = [0, 3, 1, 4];
   var ROUNDS = 6;
